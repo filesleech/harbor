@@ -1,16 +1,22 @@
 //! `get_post_thread`: ancestors (root → direct parent), the subject
 //! itself, then descendants (one branch deep for now).
 
-use crate::data::hydration::HydrationState;
-use crate::data::pipeline;
-use crate::service::context::ServiceContext;
-use crate::service::events::tombstone::EventWithContentRow;
-use crate::service::feeds::repository::{FeedCursor, Query as FeedsRepository};
-use crate::service::feeds::rpc::common::{
-    self as feeds_pipeline, GetFeedResponseFilter, GetFeedResponseView,
+use crate::{
+    data::{hydration::HydrationState, pipeline},
+    service::{
+        context::ServiceContext,
+        events::tombstone::EventWithContentRow,
+        feeds::{
+            repository::{FeedCursor, Query as FeedsRepository},
+            rpc::common::{
+                self as feeds_pipeline, GetFeedResponseFilter,
+                GetFeedResponseView,
+            },
+            util::{PageInfo, map_db_err},
+        },
+        proto::{GetPostThreadRequest, GetPostThreadResponse},
+    },
 };
-use crate::service::feeds::util::{PageInfo, map_db_err};
-use crate::service::proto::{GetPostThreadRequest, GetPostThreadResponse};
 use std::collections::HashMap;
 use tonic::Status;
 
@@ -72,6 +78,7 @@ pub async fn handle(
     Ok(GetPostThreadResponse {
         thread: result.event_bundles,
         event_hints: result.event_hints,
+        label_events: result.label_events,
     })
 }
 
