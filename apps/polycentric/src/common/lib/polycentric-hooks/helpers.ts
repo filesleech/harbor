@@ -49,6 +49,9 @@ export type PostData = {
    *  key so a repost is distinct from the original post. */
   repostId?: string;
 
+  /** Our estimation for how many replies this post has. */
+  replyCount?: number;
+
   signedEvent: v2.SignedEvent;
 };
 
@@ -156,6 +159,7 @@ export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
       links: post.links,
       reply,
       quoteId,
+      replyCount: bundle.meta?.replyCount,
       signedEvent: v2.SignedEvent.create({
         eventBytes: signedEvent.eventBytes,
         signature: signedEvent.signature,
