@@ -1,8 +1,13 @@
+use std::collections::HashMap;
+
 use ::entity::content_model as ContentModel;
+use ::entity::content_post_model as ContentPostModel;
 use ::entity::event_model as EventModel;
 use polycentric_common::models::protos_v2::EventKey;
 use sea_orm::sea_query::{Expr, IntoCondition};
 use sea_orm::*;
+
+use super::TargetEventKey;
 
 pub struct Query;
 
@@ -121,6 +126,82 @@ impl Query {
             .all(db)
             .await
     }
+
+    /// For each event in `events`, find the number of replies it has.
+    /// This function does not check whether the event is actually a post.
+    /// Results are returned as a map from each event's key to its reply count.
+    /// Any event without any replies will not be included in the output map.
+    pub async fn count_replies(
+        db: &DbConn,
+        events: Vec<TargetEventKey>,
+    ) -> Result<HashMap<TargetEventKey, i64>, DbErr> {
+        if events.is_empty() {
+            return Ok(HashMap::new());
+        }
+
+        // Keep only rows for event keys that we care about
+        let filter = {
+            let key_tuples = events.into_iter().map(|k| {
+                (
+                    k.collection,
+                    k.identity,
+                    k.public_key_type,
+                    k.public_key,
+                    k.sequence,
+                )
+            });
+
+            Expr::tuple([
+                Expr::col(ContentPostModel::Column::ReplyParentCollection),
+                Expr::col(ContentPostModel::Column::ReplyParentIdentity),
+                Expr::col(ContentPostModel::Column::ReplyParentPublicKeyType),
+                Expr::col(ContentPostModel::Column::ReplyParentPublicKey),
+                Expr::col(ContentPostModel::Column::ReplyParentSequence),
+            ])
+            .in_tuples(key_tuples)
+        };
+
+        // Query for replies to `events` and count.
+        let rows = ContentPostModel::Entity::find()
+            .select_only()
+            .column(ContentPostModel::Column::ReplyParentCollection)
+            .column(ContentPostModel::Column::ReplyParentIdentity)
+            .column(ContentPostModel::Column::ReplyParentPublicKeyType)
+            .column(ContentPostModel::Column::ReplyParentPublicKey)
+            .column(ContentPostModel::Column::ReplyParentSequence)
+            .column_as(
+                ContentPostModel::Column::ContentId.count(),
+                "reply_count",
+            )
+            .filter(filter)
+            .group_by(ContentPostModel::Column::ReplyParentCollection)
+            .group_by(ContentPostModel::Column::ReplyParentIdentity)
+            .group_by(ContentPostModel::Column::ReplyParentPublicKeyType)
+            .group_by(ContentPostModel::Column::ReplyParentPublicKey)
+            .group_by(ContentPostModel::Column::ReplyParentSequence)
+            .into_model::<PostReplyCountRow>()
+            .all(db)
+            .await?;
+
+        // Store the reply counts as a map for efficient access.
+        let map = rows
+            .into_iter()
+            .map(|row| {
+                (
+                    TargetEventKey {
+                        collection: row.reply_parent_collection,
+                        identity: row.reply_parent_identity,
+                        public_key_type: row.reply_parent_public_key_type,
+                        public_key: row.reply_parent_public_key,
+                        sequence: row.reply_parent_sequence,
+                    },
+                    row.reply_count,
+                )
+            })
+            .collect();
+
+        Ok(map)
+    }
 }
 
 #[derive(Debug, FromQueryResult)]
@@ -129,6 +210,18 @@ pub struct HeadInfoRow {
     pub public_key: Vec<u8>,
     pub collection: i16,
     pub max_seq: i64,
+}
+
+#[derive(Debug, FromQueryResult)]
+struct PostReplyCountRow {
+    // --- event key ---
+    reply_parent_collection: i16,
+    reply_parent_identity: String,
+    reply_parent_public_key_type: i16,
+    reply_parent_public_key: Vec<u8>,
+    reply_parent_sequence: i64,
+    // --- reply count ---
+    reply_count: i64,
 }
 
 pub struct Mutation;

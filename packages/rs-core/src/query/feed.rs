@@ -559,6 +559,7 @@ mod tests {
             }),
             serialized_content: None,
             event_proofs: Vec::new(),
+            meta: None,
         }
     }
 
@@ -593,6 +594,7 @@ mod tests {
             signed_event: None,
             serialized_content: None,
             event_proofs: Vec::new(),
+            meta: None,
         };
         assert!(event_dedup_key(&bundle).is_none());
     }
@@ -606,6 +608,7 @@ mod tests {
             }),
             serialized_content: None,
             event_proofs: Vec::new(),
+            meta: None,
         };
         assert!(event_dedup_key(&bundle).is_none());
     }
@@ -669,6 +672,7 @@ mod tests {
             }),
             serialized_content: None,
             event_proofs: Vec::new(),
+            meta: None,
         };
         let new = encode_response(vec![parseable, unparseable.clone(), unparseable], vec![]);
         let merged = merge_feed_responses(&[new], &test_client());
