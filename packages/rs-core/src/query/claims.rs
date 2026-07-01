@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use polycentric_common::models::protos_v2::{
@@ -6,7 +5,7 @@ use polycentric_common::models::protos_v2::{
 };
 use prost::Message;
 
-use crate::query::event::dedup::{EventDedupKey, event_dedup_key};
+use crate::query::event::merge_event_bundles;
 use crate::query::validation::retain_validated_bundles;
 use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
 
@@ -27,17 +26,12 @@ fn merge_list_claims_responses(
         }
     }
 
-    let mut seen: HashSet<EventDedupKey> = HashSet::new();
-    merged
-        .event_bundles
-        .retain(|bundle| match event_dedup_key(bundle) {
-            Some(k) => seen.insert(k),
-            None => true,
-        });
+    merged.event_bundles = merge_event_bundles(merged.event_bundles);
 
-    let c = client.lock().unwrap();
-    retain_validated_bundles(&c, &mut merged.event_bundles);
-    drop(c);
+    {
+        let c = client.lock().unwrap();
+        retain_validated_bundles(&c, &mut merged.event_bundles);
+    }
 
     merged.encode_to_vec()
 }

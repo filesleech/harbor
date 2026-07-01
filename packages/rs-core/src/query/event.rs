@@ -1,12 +1,13 @@
 pub mod dedup;
 pub mod key;
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::sync::Arc;
+use std::{cmp, mem};
 
-use polycentric_common::models::protos_v2;
+use polycentric_common::models::protos_v2::{self, EventMetadata};
 use polycentric_common::models::protos_v2::{
-    EventBundle, ListEventsFilters, ListEventsRequest, ListEventsResponse,
+    EventBundle, EventHint, ListEventsFilters, ListEventsRequest, ListEventsResponse,
     event_sync_service_client::EventSyncServiceClient,
 };
 use prost::Message;
@@ -37,6 +38,87 @@ pub struct GetEventArgs {
     pub sequence: u64,
 }
 
+fn merge_bundle_meta(left: EventMetadata, right: EventMetadata) -> EventMetadata {
+    let reply_count = match (left.reply_count, right.reply_count) {
+        (Some(left), Some(right)) => Some(cmp::max(left, right)),
+        (Some(left), None) => Some(left),
+        (None, Some(right)) => Some(right),
+        (None, None) => None,
+    };
+
+    EventMetadata { reply_count }
+}
+
+/// Assume the event keys are the same and merge data.
+pub fn merge_bundle(left: EventBundle, right: EventBundle) -> EventBundle {
+    let signed_event = left.signed_event.or(right.signed_event);
+    let serialized_content = left.serialized_content.or(right.serialized_content);
+
+    // TODO: smarter event proof merge
+    let event_proofs = if !left.event_proofs.is_empty() {
+        left.event_proofs
+    } else {
+        right.event_proofs
+    };
+
+    let meta = match (left.meta, right.meta) {
+        (Some(left), Some(right)) => Some(merge_bundle_meta(left, right)),
+        (Some(left), None) => Some(left),
+        (None, Some(right)) => Some(right),
+        (None, None) => None,
+    };
+
+    EventBundle {
+        signed_event,
+        serialized_content,
+        event_proofs,
+        meta,
+    }
+}
+
+/// Deduplicate `bundles`, merging all bundles that have the same event key.
+/// This function does *not* validate the bundles.
+pub fn merge_event_bundles(bundles: Vec<EventBundle>) -> Vec<EventBundle> {
+    let mut merged: Vec<EventBundle> = Vec::new();
+
+    // Maps an event key to an index in `merged`.
+    // We use a vec + hashmap to maintain item ordering.
+    let mut index: HashMap<EventDedupKey, usize> = HashMap::new();
+
+    for bundle in bundles {
+        match event_dedup_key(&bundle) {
+            Some(k) => match index.get(&k) {
+                Some(&i) => {
+                    let existing = mem::take(&mut merged[i]);
+                    merged[i] = merge_bundle(existing, bundle);
+                }
+                None => {
+                    index.insert(k, merged.len());
+                    merged.push(bundle);
+                }
+            },
+            None => merged.push(bundle),
+        }
+    }
+
+    merged
+}
+
+/// Deduplicate `hints`, merging all hints that have the same event key.
+/// Hints without a bundle are dropped.
+/// This function does *not* validate the bundles.
+pub fn merge_event_hints(hints: Vec<EventHint>) -> Vec<EventHint> {
+    let hint_bundles = hints.into_iter().filter_map(|h| h.event_bundle).collect();
+    let bundles = merge_event_bundles(hint_bundles);
+
+    bundles
+        .into_iter()
+        .map(|b| EventHint {
+            event_bundle: Some(b),
+        })
+        .collect()
+}
+
 fn merge_list_events_responses(
     values: &[Vec<u8>],
     client: &std::sync::Arc<std::sync::Mutex<crate::client::PolycentricClient>>,
@@ -49,25 +131,14 @@ fn merge_list_events_responses(
         }
     }
 
-    let mut seen_bundles: HashSet<EventDedupKey> = HashSet::new();
-    merged
-        .event_bundles
-        .retain(|bundle| match event_dedup_key(bundle) {
-            Some(k) => seen_bundles.insert(k),
-            None => true,
-        });
-    let mut seen_hints: HashSet<EventDedupKey> = HashSet::new();
-    merged.event_hints.retain(
-        |hint| match hint.event_bundle.as_ref().and_then(event_dedup_key) {
-            Some(k) => seen_hints.insert(k),
-            None => true,
-        },
-    );
+    merged.event_bundles = merge_event_bundles(merged.event_bundles);
+    merged.event_hints = merge_event_hints(merged.event_hints);
 
-    let c = client.lock().unwrap();
-    retain_validated_bundles(&c, &mut merged.event_bundles);
-    retain_validated_hints(&c, &mut merged.event_hints);
-    drop(c);
+    {
+        let c = client.lock().unwrap();
+        retain_validated_bundles(&c, &mut merged.event_bundles);
+        retain_validated_hints(&c, &mut merged.event_hints);
+    }
 
     merged.encode_to_vec()
 }
