@@ -6,6 +6,7 @@ use tonic::Status;
 use crate::data::pipeline;
 use crate::service::context::ServiceContext;
 use crate::service::events::TargetEventKey;
+use crate::service::events::repository::Query as EventsRepository;
 use crate::service::feeds::repository::Query as FeedsRepository;
 use crate::service::feeds::util::map_db_err;
 use crate::service::identity::service::{
@@ -108,15 +109,23 @@ async fn hydrate(
         fetched.iter().map(|(e, _)| TargetEventKey::of(e)).collect();
     let mut fetched_bundles = rows_to_bundles(fetched);
     attach_proofs(ctx, &mut fetched_bundles).await?;
-    let bundles: HashMap<TargetEventKey, EventBundle> =
-        fetched_keys.into_iter().zip(fetched_bundles).collect();
+    let mut bundles: HashMap<TargetEventKey, EventBundle> =
+        fetched_keys.iter().cloned().zip(fetched_bundles).collect();
+
+    let reply_count_fut = async {
+        EventsRepository::count_replies(&ctx.db, fetched_keys)
+            .await
+            .map_err(map_db_err)
+    };
 
     // Author identity (signing chain) + profile (name/avatar) events as hints.
     let identities: Vec<String> = identities.into_iter().collect();
-    let (identity_events, profile_events) = tokio::try_join!(
+    let (identity_events, profile_events, reply_counts) = tokio::try_join!(
         list_identity_events(ctx, identities.clone()),
         list_profile_events(ctx, identities),
+        reply_count_fut,
     )?;
+
     let event_hints: Vec<EventHint> = rows_to_bundles(
         identity_events.into_iter().chain(profile_events).collect(),
     )
@@ -125,6 +134,14 @@ async fn hydrate(
         event_bundle: Some(event_bundle),
     })
     .collect();
+
+    for (key, reply_count) in reply_counts {
+        if let Some(bundle) = bundles.get_mut(&key) {
+            let meta = bundle.meta.get_or_insert_default();
+            meta.reply_count =
+                Some(i32::try_from(reply_count).unwrap_or(i32::MAX));
+        }
+    }
 
     Ok(Hydrated {
         bundles,
