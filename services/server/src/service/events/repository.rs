@@ -127,7 +127,7 @@ impl Query {
             .await
     }
 
-    /// For each event in `events`, find the number of replies it has.
+    /// For each event in `events`, estimate the number of replies it has.
     /// This function does not check whether the event is actually a post.
     /// Results are returned as a map from each event's key to its reply count.
     /// Any event without any replies will not be included in the output map.
@@ -138,6 +138,14 @@ impl Query {
         if events.is_empty() {
             return Ok(HashMap::new());
         }
+
+        let reply_key_cols = [
+            ContentPostModel::Column::ReplyParentCollection,
+            ContentPostModel::Column::ReplyParentIdentity,
+            ContentPostModel::Column::ReplyParentPublicKeyType,
+            ContentPostModel::Column::ReplyParentPublicKey,
+            ContentPostModel::Column::ReplyParentSequence,
+        ];
 
         // Keep only rows for event keys that we care about
         let filter = {
@@ -151,37 +159,53 @@ impl Query {
                 )
             });
 
-            Expr::tuple([
-                Expr::col(ContentPostModel::Column::ReplyParentCollection),
-                Expr::col(ContentPostModel::Column::ReplyParentIdentity),
-                Expr::col(ContentPostModel::Column::ReplyParentPublicKeyType),
-                Expr::col(ContentPostModel::Column::ReplyParentPublicKey),
-                Expr::col(ContentPostModel::Column::ReplyParentSequence),
-            ])
-            .in_tuples(key_tuples)
+            Expr::tuple(reply_key_cols.map(Expr::col)).in_tuples(key_tuples)
         };
 
         // Query for replies to `events` and count.
-        let rows = ContentPostModel::Entity::find()
+        let mut query = ContentPostModel::Entity::find()
             .select_only()
-            .column(ContentPostModel::Column::ReplyParentCollection)
-            .column(ContentPostModel::Column::ReplyParentIdentity)
-            .column(ContentPostModel::Column::ReplyParentPublicKeyType)
-            .column(ContentPostModel::Column::ReplyParentPublicKey)
-            .column(ContentPostModel::Column::ReplyParentSequence)
+            .columns(reply_key_cols)
             .column_as(
                 ContentPostModel::Column::ContentId.count(),
                 "reply_count",
             )
-            .filter(filter)
-            .group_by(ContentPostModel::Column::ReplyParentCollection)
-            .group_by(ContentPostModel::Column::ReplyParentIdentity)
-            .group_by(ContentPostModel::Column::ReplyParentPublicKeyType)
-            .group_by(ContentPostModel::Column::ReplyParentPublicKey)
-            .group_by(ContentPostModel::Column::ReplyParentSequence)
-            .into_model::<PostReplyCountRow>()
-            .all(db)
-            .await?;
+            .filter(filter);
+
+        for col in reply_key_cols {
+            query = query.group_by(col);
+        }
+
+        // Ensure that we count by events rather than by content since content
+        // rows are deduplicated by digest.
+        query = query
+            .join(
+                JoinType::InnerJoin,
+                ContentPostModel::Entity::belongs_to(ContentModel::Entity)
+                    .from(ContentPostModel::Column::ContentId)
+                    .to(ContentModel::Column::Id)
+                    .into(),
+            )
+            .join(
+                JoinType::InnerJoin,
+                ContentModel::Entity::belongs_to(EventModel::Entity)
+                    .from(ContentModel::Column::DigestType)
+                    .to(EventModel::Column::ContentDigestType)
+                    .on_condition(|content_tbl, event_tbl| {
+                        Expr::col((
+                            content_tbl,
+                            ContentModel::Column::DigestBytes,
+                        ))
+                        .equals((
+                            event_tbl,
+                            EventModel::Column::ContentDigestBytes,
+                        ))
+                        .into_condition()
+                    })
+                    .into(),
+            );
+
+        let rows = query.into_model::<PostReplyCountRow>().all(db).await?;
 
         // Store the reply counts as a map for efficient access.
         let map = rows
