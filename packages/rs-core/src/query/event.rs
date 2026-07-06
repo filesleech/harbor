@@ -41,9 +41,7 @@ pub struct GetEventArgs {
 fn merge_bundle_meta(left: EventMetadata, right: EventMetadata) -> EventMetadata {
     let reply_count = match (left.reply_count, right.reply_count) {
         (Some(left), Some(right)) => Some(cmp::max(left, right)),
-        (Some(left), None) => Some(left),
-        (None, Some(right)) => Some(right),
-        (None, None) => None,
+        _ => left.reply_count.or(right.reply_count),
     };
 
     EventMetadata { reply_count }
@@ -63,9 +61,7 @@ pub fn merge_bundle(left: EventBundle, right: EventBundle) -> EventBundle {
 
     let meta = match (left.meta, right.meta) {
         (Some(left), Some(right)) => Some(merge_bundle_meta(left, right)),
-        (Some(left), None) => Some(left),
-        (None, Some(right)) => Some(right),
-        (None, None) => None,
+        _ => left.meta.or(right.meta),
     };
 
     EventBundle {
