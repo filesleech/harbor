@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use ::entity::content_model as ContentModel;
-use ::entity::content_post_model as ContentPostModel;
 use ::entity::event_model as EventModel;
+use ::entity::reply_count_model as ReplyCountModel;
 use polycentric_common::models::protos_v2::EventKey;
 use sea_orm::sea_query::{Expr, IntoCondition};
 use sea_orm::*;
@@ -128,7 +128,6 @@ impl Query {
     }
 
     /// For each event in `events`, estimate the number of replies it has.
-    /// This function does not check whether the event is actually a post.
     /// Results are returned as a map from each event's key to its reply count.
     /// Any event without any replies will not be included in the output map.
     pub async fn count_replies(
@@ -139,15 +138,15 @@ impl Query {
             return Ok(HashMap::new());
         }
 
-        let reply_key_cols = [
-            ContentPostModel::Column::ReplyParentCollection,
-            ContentPostModel::Column::ReplyParentIdentity,
-            ContentPostModel::Column::ReplyParentPublicKeyType,
-            ContentPostModel::Column::ReplyParentPublicKey,
-            ContentPostModel::Column::ReplyParentSequence,
+        let key_cols = [
+            ReplyCountModel::Column::EventKeyCollection,
+            ReplyCountModel::Column::EventKeyIdentity,
+            ReplyCountModel::Column::EventKeyPublicKeyType,
+            ReplyCountModel::Column::EventKeyPublicKey,
+            ReplyCountModel::Column::EventKeySequence,
         ];
 
-        // Keep only rows for event keys that we care about
+        // Keep only rows for event keys that we care about.
         let filter = {
             let key_tuples = events.into_iter().map(|k| {
                 (
@@ -159,53 +158,14 @@ impl Query {
                 )
             });
 
-            Expr::tuple(reply_key_cols.map(Expr::col)).in_tuples(key_tuples)
+            Expr::tuple(key_cols.map(Expr::col)).in_tuples(key_tuples)
         };
 
-        // Query for replies to `events` and count.
-        let mut query = ContentPostModel::Entity::find()
-            .select_only()
-            .columns(reply_key_cols)
-            .column_as(
-                ContentPostModel::Column::ContentId.count(),
-                "reply_count",
-            )
-            .filter(filter);
-
-        for col in reply_key_cols {
-            query = query.group_by(col);
-        }
-
-        // Ensure that we count by events rather than by content since content
-        // rows are deduplicated by digest.
-        query = query
-            .join(
-                JoinType::InnerJoin,
-                ContentPostModel::Entity::belongs_to(ContentModel::Entity)
-                    .from(ContentPostModel::Column::ContentId)
-                    .to(ContentModel::Column::Id)
-                    .into(),
-            )
-            .join(
-                JoinType::InnerJoin,
-                ContentModel::Entity::belongs_to(EventModel::Entity)
-                    .from(ContentModel::Column::DigestType)
-                    .to(EventModel::Column::ContentDigestType)
-                    .on_condition(|content_tbl, event_tbl| {
-                        Expr::col((
-                            content_tbl,
-                            ContentModel::Column::DigestBytes,
-                        ))
-                        .equals((
-                            event_tbl,
-                            EventModel::Column::ContentDigestBytes,
-                        ))
-                        .into_condition()
-                    })
-                    .into(),
-            );
-
-        let rows = query.into_model::<PostReplyCountRow>().all(db).await?;
+        // Fetch reply counts maintained by the stats worker.
+        let rows = ReplyCountModel::Entity::find()
+            .filter(filter)
+            .all(db)
+            .await?;
 
         // Store the reply counts as a map for efficient access.
         let map = rows
@@ -213,11 +173,11 @@ impl Query {
             .map(|row| {
                 (
                     TargetEventKey {
-                        collection: row.reply_parent_collection,
-                        identity: row.reply_parent_identity,
-                        public_key_type: row.reply_parent_public_key_type,
-                        public_key: row.reply_parent_public_key,
-                        sequence: row.reply_parent_sequence,
+                        collection: row.event_key_collection,
+                        identity: row.event_key_identity,
+                        public_key_type: row.event_key_public_key_type,
+                        public_key: row.event_key_public_key,
+                        sequence: row.event_key_sequence,
                     },
                     row.reply_count,
                 )
@@ -234,18 +194,6 @@ pub struct HeadInfoRow {
     pub public_key: Vec<u8>,
     pub collection: i16,
     pub max_seq: i64,
-}
-
-#[derive(Debug, FromQueryResult)]
-struct PostReplyCountRow {
-    // --- event key ---
-    reply_parent_collection: i16,
-    reply_parent_identity: String,
-    reply_parent_public_key_type: i16,
-    reply_parent_public_key: Vec<u8>,
-    reply_parent_sequence: i64,
-    // --- reply count ---
-    reply_count: i64,
 }
 
 pub struct Mutation;
