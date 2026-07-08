@@ -46,14 +46,13 @@ impl StatsWorker {
         match input.content_body {
             ContentBody::Post(post) => {
                 // Begin tracking the new post's reply count.
-                Mutation::insert_new(&self.ctx.db, input.key).await?;
+                Mutation::init_reply_count_for(&self.ctx.db, input.key).await?;
 
                 let parent_key = get_post_parent(post);
 
                 // Try updating parent's reply count.
                 if let Some(parent) = parent_key {
-                    Mutation::increment_reply_count(&self.ctx.db, parent)
-                        .await?;
+                    Mutation::count_reply_for(&self.ctx.db, parent).await?;
                 }
             }
             ContentBody::Delete(delete) => {
@@ -73,7 +72,7 @@ impl StatsWorker {
                     return Ok(());
                 };
 
-                Mutation::decrement_reply_count(&self.ctx.db, parent).await?;
+                Mutation::remove_reply_for(&self.ctx.db, parent).await?;
             }
             _ => {}
         }

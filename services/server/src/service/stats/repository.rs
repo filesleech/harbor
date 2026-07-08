@@ -8,7 +8,7 @@ pub struct Mutation;
 
 impl Mutation {
     /// For a new post event, create a row with a reply count of 0.
-    pub async fn insert_new(
+    pub async fn init_reply_count_for(
         db: &DbConn,
         key: TargetEventKey,
     ) -> Result<(), DbErr> {
@@ -42,25 +42,44 @@ impl Mutation {
         }
     }
 
-    /// Increment the reply count for `key`, if it has a recorded reply count.
-    pub async fn increment_reply_count(
+    /// Increment the reply count for `key` or create a count of 1 if no
+    /// counter exists for it.
+    pub async fn count_reply_for(
         db: &DbConn,
         key: TargetEventKey,
     ) -> Result<(), DbErr> {
-        ReplyCountModel::Entity::update_many()
-            .col_expr(
+        // Try inserting a count of 1 if no count is present.
+        ReplyCountModel::Entity::insert(ReplyCountModel::ActiveModel {
+            event_key_collection: Set(key.collection),
+            event_key_identity: Set(key.identity),
+            event_key_public_key_type: Set(key.public_key_type),
+            event_key_public_key: Set(key.public_key),
+            event_key_sequence: Set(key.sequence),
+            reply_count: Set(1),
+        })
+        // Increment the existing count if there is one.
+        .on_conflict(
+            OnConflict::columns([
+                ReplyCountModel::Column::EventKeyCollection,
+                ReplyCountModel::Column::EventKeyIdentity,
+                ReplyCountModel::Column::EventKeyPublicKeyType,
+                ReplyCountModel::Column::EventKeyPublicKey,
+                ReplyCountModel::Column::EventKeySequence,
+            ])
+            .value(
                 ReplyCountModel::Column::ReplyCount,
                 Expr::col(ReplyCountModel::Column::ReplyCount).add(1),
             )
-            .filter(key_condition(key))
-            .exec(db)
-            .await?;
+            .to_owned(),
+        )
+        .exec(db)
+        .await?;
 
         Ok(())
     }
 
-    /// Decrement the reply count for `key`, if it has a recorded reply count.
-    pub async fn decrement_reply_count(
+    /// Decrement the reply count for `key`, if it has a recorded reply count > 0.
+    pub async fn remove_reply_for(
         db: &DbConn,
         key: TargetEventKey,
     ) -> Result<(), DbErr> {
