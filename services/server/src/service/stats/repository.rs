@@ -68,7 +68,11 @@ impl Mutation {
             ])
             .value(
                 ReplyCountModel::Column::ReplyCount,
-                Expr::col(ReplyCountModel::Column::ReplyCount).add(1),
+                Expr::col((
+                    ReplyCountModel::Entity,
+                    ReplyCountModel::Column::ReplyCount,
+                ))
+                .add(1),
             )
             .to_owned(),
         )
