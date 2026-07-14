@@ -38,6 +38,7 @@ export {
   bytesToHex,
   bundleEventId,
   hexToBytes,
+  eventKeyId,
   truncateName,
   publicKeyToString,
   stringToPublicKey,

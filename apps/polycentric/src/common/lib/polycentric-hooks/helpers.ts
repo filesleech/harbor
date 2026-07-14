@@ -124,7 +124,7 @@ export function decodeBundle<K extends ContentKind>(
   return { event, content, signedEvent: bundle.signedEvent };
 }
 
-export function postIdFromKey(eventKey: v2.EventKey): string {
+export function eventKeyId(eventKey: v2.EventKey): string {
   return bytesToHex(v2.EventKey.toBinary(eventKey));
 }
 
@@ -137,20 +137,16 @@ export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
     const key = event.key;
     if (!key?.signedBy?.key) return null;
 
-    const id = bytesToHex(v2.EventKey.toBinary(key));
+    const id = eventKeyId(key);
     const reply = post.reply
       ? {
-          rootId: post.reply.root
-            ? bytesToHex(v2.EventKey.toBinary(post.reply.root))
-            : undefined,
+          rootId: post.reply.root ? eventKeyId(post.reply.root) : undefined,
           parentId: post.reply.parent
-            ? bytesToHex(v2.EventKey.toBinary(post.reply.parent))
+            ? eventKeyId(post.reply.parent)
             : undefined,
         }
       : undefined;
-    const quoteId = post.quote
-      ? bytesToHex(v2.EventKey.toBinary(post.quote))
-      : undefined;
+    const quoteId = post.quote ? eventKeyId(post.quote) : undefined;
 
     return {
       id,
@@ -191,8 +187,8 @@ function decodeRepostBundle(bundle: v2.EventBundle): {
     if (!target) return null;
     return {
       repostedBy: key.identity,
-      targetId: bytesToHex(v2.EventKey.toBinary(target)),
-      repostId: bytesToHex(v2.EventKey.toBinary(key)),
+      targetId: eventKeyId(target),
+      repostId: eventKeyId(key),
     };
   } catch {
     return null;
@@ -313,7 +309,7 @@ export function bundleEventId(bundle: v2.EventBundle): string | null {
   try {
     const event = v2.Event.fromBinary(bundle.signedEvent.eventBytes);
     if (!event.key) return null;
-    return bytesToHex(v2.EventKey.toBinary(event.key));
+    return eventKeyId(event.key);
   } catch {
     return null;
   }
