@@ -1,14 +1,16 @@
-import { useMemo } from 'react';
 import { Query, QueryStatus, UpdateMode } from '@polycentric/react-native';
 import {
-  decodeFeedQueryResult,
   extractFeedToken,
   shouldExtend,
   usePolycentricContext,
 } from '@/src/common/lib/polycentric-hooks';
 import { type FeedHookResult } from './types';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
-import { feedQueryKeys } from './feedCache';
+import {
+  feedQueryKeys,
+  useFeedPageInfo,
+  useFeedWithOverlays,
+} from './feedCache';
 
 export function useFollowingFeed(options?: {
   limit?: number;
@@ -17,9 +19,10 @@ export function useFollowingFeed(options?: {
   const { client } = usePolycentricContext();
   const enabled = options?.enabled ?? true;
   const followerIdentity = client.activeIdentityKey || '';
+  const queryKey = feedQueryKeys.following();
 
   const query = useQuery(
-    feedQueryKeys.following(),
+    queryKey,
     (status, data) => {
       const forwardToken = extractFeedToken(status, data);
 
@@ -33,10 +36,9 @@ export function useFollowingFeed(options?: {
     enabled,
   );
 
-  const [items, hasNext] = useMemo(
-    () => decodeFeedQueryResult(query.data),
-    [query.data],
-  );
+  const items = useFeedWithOverlays(queryKey, query.data);
+  const pageInfo = useFeedPageInfo(queryKey, query.data);
+  const hasNext = pageInfo?.hasNextPage ?? false;
 
   return {
     items,

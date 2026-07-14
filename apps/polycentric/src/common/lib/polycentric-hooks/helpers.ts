@@ -124,6 +124,10 @@ export function decodeBundle<K extends ContentKind>(
   return { event, content, signedEvent: bundle.signedEvent };
 }
 
+export function postIdFromKey(eventKey: v2.EventKey): string {
+  return bytesToHex(v2.EventKey.toBinary(eventKey));
+}
+
 /** Decode a v2 EventBundle into PostData, or null if not a post. */
 export function decodePostBundle(bundle: v2.EventBundle): PostData | null {
   const decoded = decodeBundle(bundle, 'post');
@@ -229,19 +233,6 @@ export function decodeFeedItems(response: v2.GetFeedResponse): PostData[] {
     }
   }
   return items;
-}
-
-/** Extract the items and next page indicator from the feed response. */
-export function decodeFeedQueryResult(
-  data: ArrayBuffer | undefined,
-): [PostData[], boolean] {
-  if (!data) {
-    return [[], false];
-  }
-
-  const response = v2.GetFeedResponse.fromBinary(new Uint8Array(data));
-  let hasNext = !!response.pageInfo?.hasNextPage;
-  return [decodeFeedItems(response), hasNext];
 }
 
 /** Get the forward cursor token from a previous feed query result */
