@@ -10,8 +10,7 @@ use polycentric_common::models::protos_v2::{
 use prost::Message;
 
 use crate::client::PolycentricClient;
-use crate::query::event::dedup::{EventDedupKey, event_dedup_key};
-use crate::query::event::merge_event_hints;
+use crate::query::event::merge::{EventDedupKey, event_dedup_key, merge_event_hints};
 use crate::query::validation::retain_validated_hints;
 use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
 
@@ -79,7 +78,7 @@ fn merge_notification_responses(
         .notifications
         .retain(|n| seen.insert(notification_dedup_key(n)));
 
-    merged.event_hints = merge_event_hints(merged.event_hints);
+    merge_event_hints(&mut merged.event_hints);
 
     {
         let c = client.lock().unwrap();

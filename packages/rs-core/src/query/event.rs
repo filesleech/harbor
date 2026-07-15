@@ -1,20 +1,17 @@
-pub mod dedup;
 pub mod key;
+pub mod merge;
 
-use std::collections::HashMap;
 use std::sync::Arc;
-use std::{cmp, mem};
 
-use polycentric_common::models::protos_v2::{self, EventMetadata};
+use polycentric_common::models::protos_v2;
 use polycentric_common::models::protos_v2::{
     EventBundle, EventHint, ListEventsFilters, ListEventsRequest, ListEventsResponse,
     event_sync_service_client::EventSyncServiceClient,
 };
 use prost::Message;
 
-use crate::query::event::dedup::{EventDedupKey, event_dedup_key};
 use crate::query::event::key::{EventKey, PublicKey};
-use crate::query::validation::{retain_validated_bundles, retain_validated_hints};
+use crate::query::event::merge::{EventBundleResponse, merge_bundle_responses};
 use crate::query::{
     QueryClient, QueryKey, QueryObservable, QueryOpts, QueryResult, QueryStatus, channel,
 };
@@ -38,105 +35,13 @@ pub struct GetEventArgs {
     pub sequence: u64,
 }
 
-fn merge_bundle_meta(left: EventMetadata, right: EventMetadata) -> EventMetadata {
-    let reply_count = match (left.reply_count, right.reply_count) {
-        (Some(left), Some(right)) => Some(cmp::max(left, right)),
-        _ => left.reply_count.or(right.reply_count),
-    };
-
-    EventMetadata { reply_count }
-}
-
-/// Assume the event keys are the same and merge data.
-pub fn merge_bundle(left: EventBundle, right: EventBundle) -> EventBundle {
-    let signed_event = left.signed_event.or(right.signed_event);
-    let serialized_content = left.serialized_content.or(right.serialized_content);
-
-    // TODO: smarter event proof merge
-    let event_proofs = if !left.event_proofs.is_empty() {
-        left.event_proofs
-    } else {
-        right.event_proofs
-    };
-
-    let meta = match (left.meta, right.meta) {
-        (Some(left), Some(right)) => Some(merge_bundle_meta(left, right)),
-        _ => left.meta.or(right.meta),
-    };
-
-    EventBundle {
-        signed_event,
-        serialized_content,
-        event_proofs,
-        meta,
+impl EventBundleResponse for ListEventsResponse {
+    fn bundles_mut(&mut self) -> &mut Vec<EventBundle> {
+        &mut self.event_bundles
     }
-}
-
-/// Deduplicate `bundles`, merging all bundles that have the same event key.
-/// This function does *not* validate the bundles.
-pub fn merge_event_bundles(bundles: Vec<EventBundle>) -> Vec<EventBundle> {
-    let mut merged: Vec<EventBundle> = Vec::new();
-
-    // Maps an event key to an index in `merged`.
-    // We use a vec + hashmap to maintain item ordering.
-    let mut index: HashMap<EventDedupKey, usize> = HashMap::new();
-
-    for bundle in bundles {
-        match event_dedup_key(&bundle) {
-            Some(k) => match index.get(&k) {
-                Some(&i) => {
-                    let existing = mem::take(&mut merged[i]);
-                    merged[i] = merge_bundle(existing, bundle);
-                }
-                None => {
-                    index.insert(k, merged.len());
-                    merged.push(bundle);
-                }
-            },
-            None => merged.push(bundle),
-        }
+    fn hints_mut(&mut self) -> &mut Vec<EventHint> {
+        &mut self.event_hints
     }
-
-    merged
-}
-
-/// Deduplicate `hints`, merging all hints that have the same event key.
-/// Hints without a bundle are dropped.
-/// This function does *not* validate the bundles.
-pub fn merge_event_hints(hints: Vec<EventHint>) -> Vec<EventHint> {
-    let hint_bundles = hints.into_iter().filter_map(|h| h.event_bundle).collect();
-    let bundles = merge_event_bundles(hint_bundles);
-
-    bundles
-        .into_iter()
-        .map(|b| EventHint {
-            event_bundle: Some(b),
-        })
-        .collect()
-}
-
-fn merge_list_events_responses(
-    values: &[Vec<u8>],
-    client: &std::sync::Arc<std::sync::Mutex<crate::client::PolycentricClient>>,
-) -> Vec<u8> {
-    let mut merged = ListEventsResponse::default();
-    for v in values {
-        if let Ok(incoming) = ListEventsResponse::decode(v.as_slice()) {
-            merged.event_bundles.extend(incoming.event_bundles);
-            merged.event_hints.extend(incoming.event_hints);
-        }
-    }
-
-    merged.event_bundles = merge_event_bundles(merged.event_bundles);
-    merged.event_hints = merge_event_hints(merged.event_hints);
-
-    {
-        let c = client.lock().unwrap();
-        retain_validated_bundles(&c, &mut merged.event_bundles);
-        retain_validated_hints(&c, &mut merged.event_hints);
-    }
-
-    merged.encode_to_vec()
 }
 
 /// Returns serialized `ListEventsResponse` proto bytes on each emission with
@@ -215,7 +120,12 @@ pub fn list_events(
         }
     };
 
-    Arc::new(query_client.fetch(query_key, query_fn, merge_list_events_responses, opts))
+    Arc::new(query_client.fetch(
+        query_key,
+        query_fn,
+        merge_bundle_responses::<ListEventsResponse>,
+        opts,
+    ))
 }
 
 /// Merge function for `get_event`. Each per-server slot stores the

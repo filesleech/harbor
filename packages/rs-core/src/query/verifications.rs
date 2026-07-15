@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
-use std::mem;
 use std::sync::Arc;
 
 use polycentric_common::models::protos_v2::{
@@ -13,9 +12,11 @@ use polycentric_common::models::protos_v2::{
 };
 use prost::Message;
 
-use crate::query::event::dedup::{EventDedupKey, event_dedup_key};
 use crate::query::event::key::EventKey;
-use crate::query::event::{merge_bundle, merge_event_bundles, merge_event_hints};
+use crate::query::event::merge::{
+    EventBundleResponse, EventDedupKey, event_dedup_key, merge_bundle, merge_bundle_responses,
+    merge_event_bundles, merge_event_hints,
+};
 use crate::query::validation::{retain_validated_bundles, retain_validated_hints};
 use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
 
@@ -37,12 +38,6 @@ pub struct ListVerificationVerifiesArgs {
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct ListTargetedVerificationClaimsArgs {
     pub target_identity: String,
-}
-
-/// Responses carrying a flat `event_bundles` list.
-trait EventBundleResponse: Message + Default {
-    fn bundles_mut(&mut self) -> &mut Vec<EventBundle>;
-    fn hints_mut(&mut self) -> &mut Vec<EventHint>;
 }
 
 impl EventBundleResponse for ListVerificationTargetsResponse {
@@ -87,31 +82,6 @@ impl ClaimBundleResponse for ListTargetedVerificationClaimsResponse {
     }
 }
 
-/// Concatenate per-server bundles, merge by `EventKey`, drop invalid ones.
-fn merge_bundle_responses<T: EventBundleResponse>(
-    values: &[Vec<u8>],
-    client: &std::sync::Arc<std::sync::Mutex<crate::client::PolycentricClient>>,
-) -> Vec<u8> {
-    let mut merged = T::default();
-    for v in values {
-        if let Ok(mut incoming) = T::decode(v.as_slice()) {
-            merged.bundles_mut().append(incoming.bundles_mut());
-            merged.hints_mut().append(incoming.hints_mut());
-        }
-    }
-
-    *merged.bundles_mut() = merge_event_bundles(mem::take(merged.bundles_mut()));
-    *merged.hints_mut() = merge_event_hints(mem::take(merged.hints_mut()));
-
-    {
-        let c = client.lock().unwrap();
-        retain_validated_bundles(&c, merged.bundles_mut());
-        retain_validated_hints(&c, merged.hints_mut());
-    }
-
-    merged.encode_to_vec()
-}
-
 /// Merge per-server claim bundles by claim key, combining each claim's
 /// targets and verifies; dedupe and drop invalid bundles throughout.
 fn merge_claim_bundle_responses<T: ClaimBundleResponse>(
@@ -150,7 +120,7 @@ fn merge_claim_bundle_responses<T: ClaimBundleResponse>(
         }
     }
 
-    hints = merge_event_hints(hints);
+    merge_event_hints(&mut hints);
 
     {
         let c = client.lock().unwrap();
@@ -162,9 +132,9 @@ fn merge_claim_bundle_responses<T: ClaimBundleResponse>(
                 return false;
             };
             group.claim = Some(valid_claim);
-            group.targets = merge_event_bundles(mem::take(&mut group.targets));
+            merge_event_bundles(&mut group.targets);
             retain_validated_bundles(&c, &mut group.targets);
-            group.verifies = merge_event_bundles(mem::take(&mut group.verifies));
+            merge_event_bundles(&mut group.verifies);
             retain_validated_bundles(&c, &mut group.verifies);
             true
         });

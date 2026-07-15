@@ -19,7 +19,12 @@ use crate::{
     logging::log_warn,
     query::{
         QueryClient, QueryKey, QueryObservable, QueryOpts, channel,
-        event::{key::EventKey, merge_event_bundles, merge_event_hints},
+        event::{
+            key::EventKey,
+            merge::{
+                EventBundleResponse, merge_bundle_responses, merge_event_bundles, merge_event_hints,
+            },
+        },
         validation::{retain_validated_bundles, retain_validated_hints},
     },
 };
@@ -218,7 +223,7 @@ fn merge_cursors(t1: String, t2: String) -> (String, bool) {
     (merged.encode().unwrap_or(t1), more_data)
 }
 
-pub(crate) fn merge_page_info(i1: Option<PageInfo>, i2: Option<PageInfo>) -> Option<PageInfo> {
+pub fn merge_page_info(i1: Option<PageInfo>, i2: Option<PageInfo>) -> Option<PageInfo> {
     match (i1, i2) {
         (None, None) => None,
         (Some(i), None) => Some(i),
@@ -274,8 +279,8 @@ fn do_feed_merge(
         }
     }
 
-    response.event_bundles = merge_event_bundles(response.event_bundles);
-    response.event_hints = merge_event_hints(response.event_hints);
+    merge_event_bundles(&mut response.event_bundles);
+    merge_event_hints(&mut response.event_hints);
 
     if validate {
         let c = client.lock().unwrap();
@@ -298,26 +303,15 @@ fn do_feed_merge(
     response.encode_to_vec()
 }
 
-/// Validating merge for the post-thread observable. Same as validated_feed_merge above.
-fn validated_thread_merge(values: &[Vec<u8>], client: &Arc<Mutex<PolycentricClient>>) -> Vec<u8> {
-    let mut response = GetPostThreadResponse::default();
-    for v in values {
-        if let Ok(incoming) = GetPostThreadResponse::decode(v.as_slice()) {
-            response.thread.extend(incoming.thread);
-            response.event_hints.extend(incoming.event_hints);
-        }
+/// Thread responses follow the shape of events + hints, except the events
+/// are stored in `self.thread`.
+impl EventBundleResponse for GetPostThreadResponse {
+    fn bundles_mut(&mut self) -> &mut Vec<EventBundle> {
+        &mut self.thread
     }
-
-    response.thread = merge_event_bundles(response.thread);
-    response.event_hints = merge_event_hints(response.event_hints);
-
-    {
-        let c = client.lock().unwrap();
-        retain_validated_bundles(&c, &mut response.thread);
-        retain_validated_hints(&c, &mut response.event_hints);
+    fn hints_mut(&mut self) -> &mut Vec<EventHint> {
+        &mut self.event_hints
     }
-
-    response.encode_to_vec()
 }
 
 /// Return posts for an identity.
@@ -505,12 +499,17 @@ pub fn get_post_thread(
         }
     };
 
-    Arc::new(query_client.fetch(query_key, query_fn, validated_thread_merge, opts))
+    Arc::new(query_client.fetch(
+        query_key,
+        query_fn,
+        merge_bundle_responses::<GetPostThreadResponse>,
+        opts,
+    ))
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::query::event::dedup::event_dedup_key;
+    use crate::query::event::merge::event_dedup_key;
 
     use super::*;
     use polycentric_common::models::protos_v2::{

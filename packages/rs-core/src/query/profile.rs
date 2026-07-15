@@ -6,7 +6,7 @@ use polycentric_common::models::protos_v2::{
 };
 use prost::Message;
 
-use crate::query::event::{merge_event_bundles, merge_event_hints};
+use crate::query::event::merge::{merge_event_bundles, merge_event_hints};
 use crate::query::validation::{retain_validated_bundles, retain_validated_hints};
 use crate::query::{
     FetchMode, QueryClient, QueryKey, QueryObservable, QueryOpts, QueryResult, QueryStatus, channel,
@@ -34,8 +34,8 @@ fn merge_profile_responses(
         }
     }
 
-    merged.event_bundles = merge_event_bundles(merged.event_bundles);
-    merged.event_hints = merge_event_hints(merged.event_hints);
+    merge_event_bundles(&mut merged.event_bundles);
+    merge_event_hints(&mut merged.event_hints);
 
     {
         let c = client.lock().unwrap();
