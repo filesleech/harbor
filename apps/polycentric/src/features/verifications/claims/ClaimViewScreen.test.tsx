@@ -8,14 +8,31 @@ jest.mock('@/src/common/theme', () => ({
   Atoms: new Proxy({}, { get: () => ({}) }),
 }));
 
+// Rendered Button props by title — `fireEvent.press` fires the composite's
+// `onPress` even when the mock drops it, so tests assert `disabled` directly.
+let mockButtonProps: Record<string, { disabled?: boolean }> = {};
 jest.mock('@/src/common/components', () => {
   const react = require('react');
   const { Text } = require('react-native');
   return {
     Text: ({ children }: { children?: unknown }) =>
       react.createElement(Text, null, children),
-    Button: ({ title, onPress }: { title: string; onPress?: () => void }) =>
-      react.createElement(Text, { onPress }, title),
+    Button: ({
+      title,
+      onPress,
+      disabled,
+    }: {
+      title: string;
+      onPress?: () => void;
+      disabled?: boolean;
+    }) => {
+      mockButtonProps[title] = { disabled };
+      return react.createElement(
+        Text,
+        { onPress: disabled ? undefined : onPress },
+        title,
+      );
+    },
   };
 });
 
@@ -56,6 +73,17 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 
+let mockIdentityKey = 'me';
+jest.mock('@/src/common/lib/polycentric-hooks', () => ({
+  useCurrentIdentity: () => ({ identityKey: mockIdentityKey }),
+}));
+
+const mockVerify = jest.fn(async () => undefined);
+jest.mock('../hooks/useVerifyClaim', () => ({
+  __esModule: true,
+  default: () => ({ verify: mockVerify, isPending: false }),
+}));
+
 jest.mock('../hooks/useClaimById', () => ({
   useClaimById: () => ({
     claim: {
@@ -78,6 +106,63 @@ jest.mock('../utils/render', () => ({
 jest.mock('./ClaimMenu', () => ({ ClaimMenu: () => null }));
 jest.mock('./toolbar', () => ({ Toolbar: () => null }));
 
+jest.mock('./toolbar/StatusChip', () => {
+  const react = require('react');
+  const { Text } = require('react-native');
+  return {
+    StatusChip: ({
+      verifiedCount = 0,
+      totalCount = 0,
+    }: {
+      verifiedCount?: number;
+      totalCount?: number;
+    }) =>
+      react.createElement(
+        Text,
+        { testID: 'status-chip' },
+        totalCount > 0
+          ? `${verifiedCount}/${totalCount} verified`
+          : 'Not verified',
+      ),
+  };
+});
+
+jest.mock('./ClaimVerifiersList', () => {
+  const react = require('react');
+  const { Text } = require('react-native');
+  return {
+    ClaimVerifiersList: ({
+      verifiers,
+    }: {
+      verifiers: { identity: string; verified: boolean }[];
+    }) =>
+      react.createElement(
+        Text,
+        { testID: 'verifiers' },
+        verifiers.map((v) => v.identity).join(','),
+      ),
+  };
+});
+
+type VerifiersResult = {
+  verifiers: { identity: string; verified: boolean }[];
+  verifiedCount: number;
+  totalCount: number;
+  isLoading: boolean;
+  refresh: () => void;
+};
+const emptyVerifiers = (): VerifiersResult => ({
+  verifiers: [],
+  verifiedCount: 0,
+  totalCount: 0,
+  isLoading: false,
+  refresh: () => {},
+});
+let mockVerifiers: VerifiersResult = emptyVerifiers();
+jest.mock('../hooks/useClaimVerifiers', () => ({
+  useClaimVerifiers: () => mockVerifiers,
+}));
+
 type SheetProps = { open: boolean; onClose: () => void };
 let mockSheetProps: SheetProps | null = null;
 jest.mock('../RequestVerificationSheet', () => ({
@@ -93,7 +178,11 @@ import ClaimViewScreen from './ClaimViewScreen';
 
 beforeEach(() => {
   mockSheetProps = null;
+  mockVerifiers = emptyVerifiers();
   mockParams = { identityId: 'me', keyFingerprint: 'fp', sequence: '1' };
+  mockIdentityKey = 'me';
+  mockButtonProps = {};
+  mockVerify.mockClear();
 });
 
 describe('ClaimViewScreen', () => {
@@ -117,5 +206,85 @@ describe('ClaimViewScreen', () => {
     await fireEvent.press(screen.getByText('Request verification'));
 
     expect(mockSheetProps?.open).toBe(true);
+  });
+
+  it('shows Not verified when there are no verifications', async () => {
+    mockVerifiers = {
+      ...emptyVerifiers(),
+      verifiers: [{ identity: 'bob', verified: false }],
+      totalCount: 1,
+    };
+    const screen = await render(<ClaimViewScreen />);
+
+    expect(screen.getByTestId('status-chip')).toHaveTextContent('0/1 verified');
+    expect(screen.getByTestId('verifiers')).toHaveTextContent('bob');
+  });
+
+  it('shows the verified ratio once someone verifies', async () => {
+    mockVerifiers = {
+      verifiers: [
+        { identity: 'bob', verified: true },
+        { identity: 'carol', verified: false },
+      ],
+      verifiedCount: 1,
+      totalCount: 2,
+      isLoading: false,
+      refresh: () => {},
+    };
+    const screen = await render(<ClaimViewScreen />);
+
+    expect(screen.getByTestId('status-chip')).toHaveTextContent('1/2 verified');
+  });
+
+  it('hides every action button from a viewer who was not asked to verify', async () => {
+    mockIdentityKey = 'viewer';
+    const screen = await render(<ClaimViewScreen />);
+
+    expect(screen.queryByText('Request verification')).toBeNull();
+    expect(screen.queryByText('Verify this claim')).toBeNull();
+    expect(screen.queryByText('Verified')).toBeNull();
+  });
+
+  it('lets a requested viewer verify the claim', async () => {
+    mockIdentityKey = 'viewer';
+    mockVerifiers = {
+      ...emptyVerifiers(),
+      verifiers: [{ identity: 'viewer', verified: false }],
+      totalCount: 1,
+    };
+    const screen = await render(<ClaimViewScreen />);
+
+    expect(screen.queryByText('Request verification')).toBeNull();
+    await fireEvent.press(screen.getByText('Verify this claim'));
+
+    expect(mockVerify).toHaveBeenCalledWith({ claimId: 'aabb' });
+  });
+
+  it('disables the button once the viewer has verified', async () => {
+    mockIdentityKey = 'viewer';
+    mockVerifiers = {
+      ...emptyVerifiers(),
+      verifiers: [{ identity: 'viewer', verified: true }],
+      verifiedCount: 1,
+      totalCount: 1,
+    };
+    const screen = await render(<ClaimViewScreen />);
+
+    expect(screen.getByText('Verified')).toBeTruthy();
+    expect(screen.queryByText('Verify this claim')).toBeNull();
+    expect(mockButtonProps['Verified']).toEqual({ disabled: true });
+  });
+
+  it('shows the author the request button, never the verify button', async () => {
+    // Even when the author appears in the verifiers list.
+    mockVerifiers = {
+      ...emptyVerifiers(),
+      verifiers: [{ identity: 'me', verified: false }],
+      totalCount: 1,
+    };
+    const screen = await render(<ClaimViewScreen />);
+
+    expect(screen.getByText('Request verification')).toBeTruthy();
+    expect(screen.queryByText('Verify this claim')).toBeNull();
   });
 });

@@ -3,13 +3,13 @@ import { eventKeyId } from '@/src/common/lib/polycentric-hooks/helpers';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
 import { COLLECTION, Query, v2 } from '@polycentric/react-native';
 import { useMemo } from 'react';
-import { DecodedClaim, decodeClaimBundle } from './useClaimById';
+import { type DecodedClaim, decodeClaimBundle } from './useClaimById';
 
 /**
  * The current identity's claims with a pending verification request aimed at
  * `targetIdentity`. One `ListEvents` query yields both the claims and their
- * `VerificationTarget` events. "Pending" means "requested" until a query for
- * the verifier's `VerificationVerify` attestations exists.
+ * `VerificationTarget` events. "Pending" means "requested" until a query
+ * for the verifier's `VerificationVerify` events exists.
  */
 export function useVerificationRequestsTo(targetIdentity: string | undefined): {
   claims: DecodedClaim[];
@@ -54,9 +54,7 @@ export function useVerificationRequestsTo(targetIdentity: string | undefined): {
           if (!target.claimEventKey) continue;
           if (!target.targetIdentities.includes(targetIdentity!)) continue;
           requestedIds.add(eventKeyId(target.claimEventKey));
-        } catch {
-          continue;
-        }
+        } catch {}
       }
 
       return [...requestedIds]

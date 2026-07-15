@@ -11,10 +11,10 @@ import { isWeb } from '@/src/common/util/platform';
 import {
   Animated,
   Pressable,
-  StyleProp,
+  type StyleProp,
   StyleSheet,
   View,
-  ViewStyle,
+  type ViewStyle,
 } from 'react-native';
 
 type IconButtonSize = 'sm' | 'md' | 'lg';
@@ -138,7 +138,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   surface: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },

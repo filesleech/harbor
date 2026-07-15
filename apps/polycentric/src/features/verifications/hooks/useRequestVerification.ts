@@ -31,6 +31,11 @@ export async function publishVerificationTarget(
   const event = await client.buildEvent(content, COLLECTION.VERIFICATIONS);
   const signedEvent = await client.signEvent(event);
   await client.commitEvent(signedEvent, content);
+  try {
+    await client.sync(SyncStrategy.PARTIAL_PUSH);
+  } catch (err) {
+    console.error(err);
+  }
 }
 
 // Request verification of an existing claim from a specific identity.
@@ -66,7 +71,8 @@ export default function useRequestVerification() {
           console.warn('Failed to push verification target to servers:', e);
         }
 
-        // Refresh the pending-requests list for this verifier.
+        // Refresh the pending-requests list for this verifier and the
+        // claim's requested-verifiers list.
         if (identityKey) {
           invalidateQuery(client, [
             'verification-requests',
@@ -74,6 +80,7 @@ export default function useRequestVerification() {
             identity,
           ]);
         }
+        invalidateQuery(client, ['verification-targets', claimId]);
       } finally {
         setPending(false);
       }

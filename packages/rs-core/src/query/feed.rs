@@ -1,26 +1,28 @@
 //! Feed-service RPCs surfaced as observables via `Query`.
 
-use base64::prelude::*;
-use polycentric_common::models::protos_v2::{Event, PageInfo};
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use base64::prelude::*;
 use polycentric_common::error::CoreError;
 use polycentric_common::models::protos_v2::{
-    EventBundle, EventHint, GetExploreFeedRequest, GetFeedResponse, GetFollowingFeedRequest,
-    GetIdentityFeedRequest, GetPostThreadRequest, GetPostThreadResponse, PageParams,
+    Event, EventBundle, EventHint, GetExploreFeedRequest, GetFeedResponse, GetFollowingFeedRequest,
+    GetIdentityFeedRequest, GetPostThreadRequest, GetPostThreadResponse, PageInfo, PageParams,
     feeds_service_client::FeedsServiceClient,
 };
 use prost::Message;
 use serde::{Deserialize, Serialize};
 
-use crate::client::PolycentricClient;
-use crate::logging::log_warn;
-use crate::query::event::key::EventKey;
-use crate::query::event::{merge_event_bundles, merge_event_hints};
-use crate::query::validation::{retain_validated_bundles, retain_validated_hints};
-use crate::query::{QueryClient, QueryKey, QueryObservable, QueryOpts, channel};
+use crate::{
+    client::PolycentricClient,
+    logging::log_warn,
+    query::{
+        QueryClient, QueryKey, QueryObservable, QueryOpts, channel,
+        event::{key::EventKey, merge_event_bundles, merge_event_hints},
+        validation::{retain_validated_bundles, retain_validated_hints},
+    },
+};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct GetIdentityFeedArgs {
@@ -350,6 +352,7 @@ pub fn get_identity_feed(
                         backward_token,
                         forward_token,
                     }),
+                    omit_labels: vec![],
                 })
                 .await
                 .map_err(|e| format!("get_identity_feed [{server_url}]: {e}"))?
@@ -399,6 +402,7 @@ pub fn get_following_feed(
                         backward_token,
                         forward_token,
                     }),
+                    omit_labels: vec![],
                 })
                 .await
                 .map_err(|e| format!("get_following_feed [{server_url}]: {e}"))?
@@ -448,6 +452,7 @@ pub fn get_explore_feed(
                         backward_token,
                         forward_token,
                     }),
+                    omit_labels: vec![],
                 })
                 .await
                 .map_err(|e| format!("get_explore_feed [{server_url}]: {e}"))?
