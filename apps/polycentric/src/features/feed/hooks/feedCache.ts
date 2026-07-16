@@ -2,9 +2,12 @@ import { decodeV2PostBundle } from '@/src/common/lib/polycentric-hooks';
 import {
   decodeFeedItems,
   decodePostBundle,
-  PostData,
+  type PostData,
 } from '@/src/common/lib/polycentric-hooks/helpers';
-import { QueryKey, useQueryStore } from '@/src/common/query/hooks/useQuery';
+import {
+  type QueryKey,
+  useQueryStore,
+} from '@/src/common/query/hooks/useQuery';
 import { v2 } from '@polycentric/react-native';
 import { useEffect } from 'react';
 import { create } from 'zustand';
@@ -450,7 +453,7 @@ export const useFeedDataStore = create<FeedDataStoreState>((set, get) => {
 
     injectPostToFront: (queryKey, post) => {
       set((state) => {
-        let { queryData, feedData, existing, purgeCachedEntry } =
+        const { queryData, feedData, existing, purgeCachedEntry } =
           prepareOverlayMod(state, queryKey);
 
         if (!queryData) return state;
@@ -482,7 +485,7 @@ export const useFeedDataStore = create<FeedDataStoreState>((set, get) => {
 
     injectPostReply: (queryKey, post) => {
       set((state) => {
-        let { queryData, feedData, existing, purgeCachedEntry } =
+        const { queryData, feedData, existing, purgeCachedEntry } =
           prepareOverlayMod(state, queryKey);
 
         if (!queryData) return state;
@@ -518,7 +521,7 @@ export const useFeedDataStore = create<FeedDataStoreState>((set, get) => {
 
     alterReplyCount: (queryKey, postId, amount) => {
       set((state) => {
-        let { queryData, feedData, existing, purgeCachedEntry } =
+        const { queryData, feedData, existing, purgeCachedEntry } =
           prepareOverlayMod(state, queryKey);
 
         if (!queryData) return state;
@@ -578,6 +581,7 @@ export function useFeedWithOverlays(
       s.getFeedEntry(key, queryData, decodeFeedResponse)?.output ?? EMPTY_FEED,
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: output's value is a dependency within pullCachedFeed()
   useEffect(() => {
     if (queryData) useFeedDataStore.getState().pullCachedFeed(key, queryData);
   }, [key, queryData, output]);
@@ -603,6 +607,7 @@ export function useThreadWithOverlays(
       EMPTY_FEED,
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: output's value is a dependency within pullCachedFeed()
   useEffect(() => {
     if (queryData) useFeedDataStore.getState().pullCachedFeed(key, queryData);
   }, [key, queryData, output]);
@@ -623,6 +628,7 @@ export function useFeedPageInfo(
     (s) => s.getFeedEntry(key, queryData, decodeFeedResponse)?.pageInfo,
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pageInfo's value is a dependency within pullCachedFeed()
   useEffect(() => {
     if (queryData) useFeedDataStore.getState().pullCachedFeed(key, queryData);
   }, [key, queryData, pageInfo]);

@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { COLLECTION, Query, type EventKey } from '@polycentric/react-native';
-import { type PostData } from '@/src/common/lib/polycentric-hooks';
+import type { PostData } from '@/src/common/lib/polycentric-hooks';
 import { RefreshStrategy, useQuery } from '@/src/common/query/hooks/useQuery';
-import { FeedHookResult, NOOP } from '../../feed/hooks/types';
+import { type FeedHookResult, NOOP } from '../../feed/hooks/types';
 import {
   threadQueryKey,
   useThreadWithOverlays,
