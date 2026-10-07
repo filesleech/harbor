@@ -478,6 +478,7 @@ async fn process(ctx: &Context, message: &BorrowedMessage<'_>) -> Outcome {
 
     // Obtain the Azure result: reuse a prior one if this content was already
     // processed, otherwise run Azure now and persist the outcome.
+    // Read from primary db to avoid potential collissions.
     let azure_response = match repository::get_content(&ctx.db, digest_type, digest_bytes.clone())
         .await
     {
