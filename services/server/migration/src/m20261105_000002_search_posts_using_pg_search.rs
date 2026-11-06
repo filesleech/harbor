@@ -14,7 +14,11 @@ impl MigrationTrait for Migration {
         Ok(())
     }
 
-    async fn down(&self, _manager: &SchemaManager) -> Result<(), DbErr> {
+    // Still cleans up after the original version of this migration.
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        let tx = manager.get_connection();
+        tx.execute_unprepared("DROP INDEX IF EXISTS content_post_search")
+            .await?;
         Ok(())
     }
 }
