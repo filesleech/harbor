@@ -50,6 +50,20 @@ message GetPostThreadResponse {
   repeated EventHint event_hints = 2;
 }
 
+message GetPostQuotesResponse {
+  // Posts that quote the parent post provided in the request.
+  repeated EventBundle thread = 1;
+  // Identity and profile events of the posters.
+  repeated EventHint event_hints = 2;
+}
+
+message GetPostRepostsResponse {
+  // Reposts that repost the parent post provided in the request.
+  repeated EventBundle thread = 1;
+  // Identity and profile events of the reposters.
+  repeated EventHint event_hints = 2;
+}
+
 // Request candidate posts matching these filters.
 message GetPostRequest {
   string identity = 1;
@@ -69,6 +83,20 @@ message GetPostThreadRequest {
   int32 limit = 2;
   // Label values for which the requester does not want to see content
   repeated string omit_labels = 3;
+}
+
+message GetPostQuotesRequest {
+  // Parent post to return quotes for.
+  EventKey event_key = 1;
+  int32 limit = 2;
+  // Label values for which the requester does not want to see content.
+  repeated string omit_labels = 3;
+}
+
+message GetPostRepostsRequest {
+  // Parent post to get reposts for.
+  EventKey event_key = 1;
+  int32 limit = 2;
 }
 
 message GetAttributionFeedRequest {
@@ -146,6 +174,10 @@ service FeedsService {
   rpc GetPost(GetPostRequest) returns (GetPostResponse);
   // Replies to a post.
   rpc GetPostThread(GetPostThreadRequest) returns (GetPostThreadResponse);
+  // Quotes of a post.
+  rpc GetPostQuotes(GetPostQuotesRequest) returns (GetPostQuotesResponse);
+  // Reposters of a post.
+  rpc GetPostReposts(GetPostRepostsRequest) returns (GetPostRepostsResponse);
   // Posts attributed to the same target (e.g. all posts about a URL)
   rpc GetAttributionFeed(GetAttributionFeedRequest) returns (GetFeedResponse);
   // Targets recent posts are attributed to (e.g. URLs), with post counts
