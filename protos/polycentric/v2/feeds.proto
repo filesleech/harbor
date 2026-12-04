@@ -52,16 +52,18 @@ message GetPostThreadResponse {
 
 message GetPostQuotesResponse {
   // Posts that quote the parent post provided in the request.
-  repeated EventBundle thread = 1;
+  repeated EventBundle quotes = 1;
   // Identity and profile events of the posters.
   repeated EventHint event_hints = 2;
+  optional PageInfo page_info = 3;
 }
 
 message GetPostRepostsResponse {
   // Reposts that repost the parent post provided in the request.
-  repeated EventBundle thread = 1;
+  repeated EventBundle reposts = 1;
   // Identity and profile events of the reposters.
   repeated EventHint event_hints = 2;
+  optional PageInfo page_info = 3;
 }
 
 // Request candidate posts matching these filters.
@@ -88,7 +90,7 @@ message GetPostThreadRequest {
 message GetPostQuotesRequest {
   // Parent post to return quotes for.
   EventKey event_key = 1;
-  int32 limit = 2;
+  optional PageParams page_params = 2;
   // Label values for which the requester does not want to see content.
   repeated string omit_labels = 3;
 }
@@ -96,7 +98,7 @@ message GetPostQuotesRequest {
 message GetPostRepostsRequest {
   // Parent post to get reposts for.
   EventKey event_key = 1;
-  int32 limit = 2;
+  optional PageParams page_params = 2;
 }
 
 message GetAttributionFeedRequest {
