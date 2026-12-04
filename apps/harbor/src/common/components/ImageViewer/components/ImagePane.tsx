@@ -62,6 +62,9 @@ export function ImagePane({
           style={[
             Atoms.w_full,
             { aspectRatio: source?.aspectRatio ?? 1, maxHeight: '100%' },
+            // Gesture Handler sets `none` on the gesture view, which hides
+            // iOS's long-press "Save Image" callout on web
+            { WebkitTouchCallout: 'default' },
           ]}
         >
           <Image
