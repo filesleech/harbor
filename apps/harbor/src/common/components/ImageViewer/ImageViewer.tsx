@@ -184,7 +184,7 @@ export function ImageViewer({
             {sources.map((source, i) => (
               <ImagePane
                 // biome-ignore lint/suspicious/noArrayIndexKey: panes are positional slots in the strip and never reorder
-                key={`${i}-${source.uris[0]}`}
+                key={`${i}-${source?.uris[0]}`}
                 source={source}
                 paneX={i * width}
                 isCurrent={i === safeIndex}

@@ -78,22 +78,22 @@ describe('resolveImageSources', () => {
     ]);
   });
 
-  it('drops a set whose chosen variant has no digest', () => {
+  it('gives null for a set whose chosen variant has no digest', () => {
     expect(
       resolveImageSources([imageSet(variant(2048, 1024))], blobUrls),
-    ).toEqual([]);
+    ).toEqual([null]);
   });
 
-  it('drops a set when no server can serve it', () => {
+  it('gives null for a set when no server can serve it', () => {
     const set = imageSet(variant(2048, 1024, 'x'));
-    expect(resolveImageSources([set], () => [])).toEqual([]);
+    expect(resolveImageSources([set], () => [])).toEqual([null]);
   });
 
-  it('drops empty image sets', () => {
-    expect(resolveImageSources([imageSet()], blobUrls)).toEqual([]);
+  it('gives null for an empty image set', () => {
+    expect(resolveImageSources([imageSet()], blobUrls)).toEqual([null]);
   });
 
-  it('preserves order across mixed inputs and skips unresolvable ones', () => {
+  it('keeps one source per input, in order', () => {
     const sources = resolveImageSources(
       [
         { uri: 'plain://first' },
@@ -104,9 +104,10 @@ describe('resolveImageSources', () => {
       blobUrls,
     );
 
-    expect(sources.map((s) => s.uris[0])).toEqual([
+    expect(sources.map((s) => s?.uris[0] ?? null)).toEqual([
       'plain://first',
       'blob://second',
+      null,
       'plain://third',
     ]);
   });

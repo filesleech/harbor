@@ -18,30 +18,29 @@ export type ResolvedImageSource = {
 
 /**
  * Resolve the image source from an array of mixed inputs. `target` picks
- * the variant size (defaults to the full-screen viewer's).
+ * the variant size (defaults to the full-screen viewer's). An image that
+ * can't be resolved is `null`, not dropped, so indices match `images`.
  */
 export function resolveImageSources(
   images: ImageViewerInput[],
   blobUrls: (digest: BlobDigest) => string[],
   target: number = VIEWER_TARGET,
-): ResolvedImageSource[] {
-  return images
-    .map((image): ResolvedImageSource | null => {
-      if ('uri' in image) {
-        return { uris: [image.uri], aspectRatio: image.aspectRatio };
-      }
+): (ResolvedImageSource | null)[] {
+  return images.map((image): ResolvedImageSource | null => {
+    if ('uri' in image) {
+      return { uris: [image.uri], aspectRatio: image.aspectRatio };
+    }
 
-      const variant = pickImageVariant(image, target);
-      const digest = variant?.blob?.digest;
-      if (!digest) return null;
+    const variant = pickImageVariant(image, target);
+    const digest = variant?.blob?.digest;
+    if (!digest) return null;
 
-      const uris = blobUrls(digest);
-      if (uris.length === 0) return null;
+    const uris = blobUrls(digest);
+    if (uris.length === 0) return null;
 
-      const w = variant.width || 1;
-      const h = variant.height || 1;
+    const w = variant.width || 1;
+    const h = variant.height || 1;
 
-      return { uris, aspectRatio: w / h, mimeType: variant.blob?.mimeType };
-    })
-    .filter((s): s is ResolvedImageSource => s != null);
+    return { uris, aspectRatio: w / h, mimeType: variant.blob?.mimeType };
+  });
 }
