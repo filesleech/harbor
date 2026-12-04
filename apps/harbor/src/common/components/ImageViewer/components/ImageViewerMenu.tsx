@@ -7,6 +7,7 @@ import Icon from '@/src/common/components/Icon';
 import { Text } from '@/src/common/components/primitives/Text';
 import { toast } from '@/src/common/components/toast/useToast';
 import { APP_NAME } from '@/src/common/constants/constants';
+import { Spacing } from '@/src/common/theme/tokens';
 import { isAndroid } from '@/src/common/util/platform';
 import { downloadImageToCache } from '../downloadImageToCache';
 import { openGalleryApp } from '../openGalleryApp';
@@ -78,7 +79,11 @@ export function ImageViewerMenu({
       >
         <Icon name="more" size={24} color="light" />
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content align="end" portalHost={portalHost}>
+      <DropdownMenu.Content
+        align="end"
+        sideOffset={Spacing.xs}
+        portalHost={portalHost}
+      >
         <DropdownMenu.Item onPress={onSharePress}>
           <Icon name="share" color="muted" size={16} />
           <Text fontWeight="bold">Share image</Text>
