@@ -5,11 +5,11 @@ import './uniffi-init';
 
 export * from '@polycentric/js-sdk';
 export * as types from '@polycentric/js-sdk';
-export type { CreatePolycentricClientConfig } from './create-polycentric-client';
+export { createPolycentricClient } from './create-polycentric-client';
 export {
+  type CreatePolycentricClientConfig,
   createIdentity,
-  createPolycentricClient,
-} from './create-polycentric-client';
+} from './create-polycentric-client.shared';
 export type {
   EventKey,
   LabelSet,

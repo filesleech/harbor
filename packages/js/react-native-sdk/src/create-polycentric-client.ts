@@ -3,7 +3,6 @@ import { PolycentricClient } from '@polycentric/js-sdk';
 import {
   type CreatePolycentricClientConfig,
   createBatchingLogSink,
-  createIdentity,
   normalizeDatabaseName,
 } from './create-polycentric-client.shared';
 import { createReactNativeStorageDriver } from './datastore/expo-sqlite';
@@ -21,6 +20,7 @@ export async function createPolycentricClient(
   config: CreatePolycentricClientConfig = {},
 ): Promise<PolycentricClient> {
   installConsoleLogger();
+
   const databaseName = normalizeDatabaseName(config.databaseName);
 
   return PolycentricClient.create({
@@ -33,6 +33,3 @@ export async function createPolycentricClient(
     application: config.application,
   });
 }
-
-export type { CreatePolycentricClientConfig };
-export { createIdentity };

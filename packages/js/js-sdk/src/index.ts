@@ -35,30 +35,38 @@ export {
   DEFAULT_EXPIRY_SECONDS,
   type ServerJwtClaims,
 } from './crypto/server-jwt';
-export type { Repositories } from './data-store';
-export {
-  EventStore,
-  LoginStore,
-  StorageHandle,
-} from './data-store';
+export { EventStore } from './data-store/event-store';
+export { LoginStore } from './data-store/login-store';
+export type { Repositories } from './data-store/storage-handle';
+export { StorageHandle } from './data-store/storage-handle';
 export * from './errors';
 export * as Errors from './errors';
-export { FileStore } from './file-store';
-export { MemoryFileStoreDriver, MemoryStorageDriver } from './memory-storage';
-export type * from './platform-interfaces';
+export { FileStore } from './file-store/file-store';
+export {
+  MemoryFileStoreDriver,
+  MemoryStorageDriver,
+} from './memory-storage/memory-storage';
+export type { ICryptoManager } from './platform-interfaces/crypto-manager';
 export type {
   ContentStatus,
   EventKey,
   EventRepositoryErrorCode,
   EventRow,
+  IEventRepository,
 } from './platform-interfaces/event-repository';
 export { EventRepositoryError } from './platform-interfaces/event-repository';
+export type {
+  FileStoreEntry,
+  FileStoreErrorCode,
+  IFileStoreDriver,
+} from './platform-interfaces/file-store-driver';
 export {
   FileStoreError,
   MAX_PATH_BYTES,
   MAX_SEGMENT_BYTES,
 } from './platform-interfaces/file-store-driver';
 export type {
+  ILoginRepository,
   LoginDetails,
   LoginId,
   LoginOverview,
@@ -67,6 +75,7 @@ export type {
   PrivateKeyLocation,
 } from './platform-interfaces/login-repository';
 export { LoginRepositoryError } from './platform-interfaces/login-repository';
+export type { IStorageDriver } from './platform-interfaces/storage-driver';
 export type {
   CreatedEvent,
   CreateEventArgs,
@@ -97,6 +106,9 @@ export {
 export { KeyType, PublicKey } from './proto/polycentric/v2/keypair';
 export type * as v2Types from './proto/v2';
 export * as v2 from './proto/v2';
-export * from './utils';
-export { bytesEqual } from './utils/bytes';
-export { bytesToHex, hexToBytes, toDigestKey } from './utils/hex';
+export * from './utils/base64';
+export * from './utils/bytes';
+export * from './utils/hex';
+export * from './utils/moderation';
+export * from './utils/path';
+export * from './utils/rust-types';

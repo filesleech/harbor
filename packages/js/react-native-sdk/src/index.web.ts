@@ -36,8 +36,8 @@ export {
   // (it loads and initializes the wasm module).
   uniffiInitAsync,
 } from '@polycentric/js-wasm/web';
-export type { CreatePolycentricClientConfig } from './create-polycentric-client.shared';
 export {
+  type CreatePolycentricClientConfig,
   createIdentity,
-  createPolycentricClient,
-} from './create-polycentric-client.web';
+} from './create-polycentric-client.shared';
+export { createPolycentricClient } from './create-polycentric-client.web';

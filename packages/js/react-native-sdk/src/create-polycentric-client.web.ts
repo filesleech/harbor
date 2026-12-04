@@ -13,7 +13,6 @@ import {
 import {
   type CreatePolycentricClientConfig,
   createBatchingLogSink,
-  createIdentity,
   normalizeDatabaseName,
 } from './create-polycentric-client.shared';
 
@@ -36,6 +35,7 @@ export async function createPolycentricClient(
   // Ask the browser to exempt our storage from quota eviction.
   try {
     const persisted = await navigator.storage?.persist?.();
+
     if (!persisted) {
       console.warn('Persistent storage not granted; data may be evicted');
     }
@@ -49,6 +49,7 @@ export async function createPolycentricClient(
     Parameters<typeof PolycentricClient.create>[0],
     'storageDriver' | 'filestoreDriver' | 'persistentStorage'
   >;
+
   try {
     drivers = {
       storageDriver: await IndexedDBStorageDriver.create(databaseName),
@@ -73,6 +74,3 @@ export async function createPolycentricClient(
     application: config.application,
   });
 }
-
-export type { CreatePolycentricClientConfig };
-export { createIdentity };
