@@ -78,7 +78,7 @@ export function ImageViewerMenu({
       >
         <Icon name="more" size={24} color="light" />
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content portalHost={portalHost}>
+      <DropdownMenu.Content align="end" portalHost={portalHost}>
         <DropdownMenu.Item onPress={onSharePress}>
           <Icon name="share" color="muted" size={16} />
           <Text fontWeight="bold">Share image</Text>
