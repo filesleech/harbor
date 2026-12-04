@@ -42,7 +42,7 @@ impl MigrationTrait for Migration {
         .await?;
 
         tx.execute_unprepared(
-            "CREATE UNIQUE INDEX IF NOT EXISTS profile_identity_unqiue ON profile (identity)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS profile_identity_unique ON profile (identity)",
         )
         .await?;
 
@@ -51,7 +51,7 @@ impl MigrationTrait for Migration {
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         let tx = manager.get_connection();
-        tx.execute_unprepared("DROP INDEX IF EXISTS profile_identity_unqiue")
+        tx.execute_unprepared("DROP INDEX IF EXISTS profile_identity_unique")
             .await?;
         Ok(())
     }
