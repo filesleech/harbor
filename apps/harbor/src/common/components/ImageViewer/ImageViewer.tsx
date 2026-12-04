@@ -53,16 +53,6 @@ export function ImageViewer({
     [client, images],
   );
 
-  const fullSizeSources = useMemo(
-    () =>
-      resolveImageSources(
-        images,
-        (digest) => client.blobUrls(digest),
-        Number.POSITIVE_INFINITY,
-      ),
-    [client, images],
-  );
-
   const [index, setIndex] = useState(initialIndex);
   const count = sources.length;
   const safeIndex = Math.min(index, count - 1);
@@ -158,7 +148,7 @@ export function ImageViewer({
     containerSize,
   });
 
-  const currentFullSizeSource = fullSizeSources[safeIndex];
+  const currentSource = sources[safeIndex];
 
   const hasPrev = safeIndex > 0;
   const hasNext = safeIndex < count - 1;
@@ -214,9 +204,9 @@ export function ImageViewer({
         {!isWeb &&
           // Saving needs the MIME type for the file extension, and plain-uri
           // sources (the identicon) have none
-          currentFullSizeSource?.mimeType && (
+          currentSource?.mimeType && (
             <ImageViewerMenu
-              source={currentFullSizeSource}
+              source={currentSource}
               portalHost={MENU_PORTAL_HOST}
               style={[Atoms.absolute, { top: insets.top, right: 16 }]}
               triggerStyle={styles.control}
