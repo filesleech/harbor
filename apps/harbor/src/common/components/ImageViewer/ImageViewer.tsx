@@ -1,3 +1,4 @@
+import { PortalHost } from '@rn-primitives/portal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import {
@@ -9,11 +10,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '@/src/common/components/Icon';
 import { NavDots } from '@/src/common/components/ImageViewer/components/NavDots';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
-import { useTheme } from '@/src/common/theme/provider';
+import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
 import { Atoms, Spacing } from '@/src/common/theme/tokens';
-import { hasPointerHover } from '@/src/common/util/platform';
+import { hasPointerHover, isWeb } from '@/src/common/util/platform';
 import { ImagePane } from './components/ImagePane';
 import { ImageViewerBackdrop } from './components/ImageViewerBackdrop';
+import { ImageViewerMenu } from './components/ImageViewerMenu';
 import { NavArrow } from './components/NavArrow';
 import { useImageViewerGestures } from './hooks/useImageViewerGestures';
 import {
@@ -21,10 +23,12 @@ import {
   resolveImageSources,
 } from './resolveImageSources';
 
+const MENU_PORTAL_HOST = 'image-viewer-menu';
+
 /**
  * Full-screen viewer for any `ImageSet`s (post attachments, avatars,
  * ...). Tap the backdrop or
- * the close button to dismiss; pinch in or swipe up/down to close;
+ * the back button to dismiss; pinch in or swipe up/down to close;
  * swipe left/right, use left/right arrows or keyboard arrows to navigate
  * between images when there's more than one.
  */
@@ -40,11 +44,21 @@ export function ImageViewer({
   onIndexChange?: (index: number) => void;
 }) {
   const client = usePolycentric();
-  const { theme } = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
 
   const sources = useMemo(
     () => resolveImageSources(images, (digest) => client.blobUrls(digest)),
+    [client, images],
+  );
+
+  const fullSizeSources = useMemo(
+    () =>
+      resolveImageSources(
+        images,
+        (digest) => client.blobUrls(digest),
+        Number.POSITIVE_INFINITY,
+      ),
     [client, images],
   );
 
@@ -91,23 +105,28 @@ export function ImageViewer({
 
   // Report arrow/keyboard navigation, skipping the mount-time index.
   const firstMount = useRef(true);
+
   useEffect(() => {
     if (firstMount.current) {
       firstMount.current = false;
       return;
     }
+
     onIndexChange?.(index);
   }, [index, onIndexChange]);
 
   // Web: Esc closes, arrow keys navigate.
   useEffect(() => {
     if (Platform.OS !== 'web') return;
+
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowLeft') goPrev();
       else if (e.key === 'ArrowRight') goNext();
     };
+
     window.addEventListener('keydown', handler);
+
     return () => window.removeEventListener('keydown', handler);
   }, [onClose, goPrev, goNext]);
 
@@ -137,6 +156,8 @@ export function ImageViewer({
     dismissY,
     containerSize,
   });
+
+  const currentFullSizeSource = fullSizeSources[safeIndex];
 
   const hasPrev = safeIndex > 0;
   const hasNext = safeIndex < count - 1;
@@ -177,19 +198,24 @@ export function ImageViewer({
 
       <Pressable
         onPress={onClose}
-        accessibilityLabel="Close image viewer"
+        accessibilityLabel="Back"
         hitSlop={12}
-        style={[
-          Atoms.absolute,
-          Atoms.items_center,
-          Atoms.justify_center,
-          Atoms.rounded_full,
-          theme.atoms.media_control.bg,
-          { top: insets.top, right: 16, width: 40, height: 40 },
-        ]}
+        style={[styles.control, Atoms.absolute, { top: insets.top, left: 16 }]}
       >
-        <Icon name="close" size={24} color="light" />
+        <Icon name="arrowBack" size={24} color="light" />
       </Pressable>
+
+      {!isWeb &&
+        // Saving needs the MIME type for the file extension, and plain-uri
+        // sources (the identicon) have none
+        currentFullSizeSource?.mimeType && (
+          <ImageViewerMenu
+            source={currentFullSizeSource}
+            portalHost={MENU_PORTAL_HOST}
+            style={[Atoms.absolute, { top: insets.top, right: 16 }]}
+            triggerStyle={styles.control}
+          />
+        )}
 
       {/* No nav arrows where the primary input is touch: swiping is
           preferable then */}
@@ -212,6 +238,20 @@ export function ImageViewer({
           <NavDots count={count} offset={offsetX} width={width} />
         </View>
       )}
+
+      {!isWeb && <PortalHost name={MENU_PORTAL_HOST} />}
     </GestureHandlerRootView>
   );
 }
+
+const useStyles = createThemedStyles((theme, define) =>
+  define({
+    control: [
+      Atoms.items_center,
+      Atoms.justify_center,
+      Atoms.rounded_full,
+      theme.atoms.media_control.bg,
+      { width: 40, height: 40 },
+    ],
+  }),
+);

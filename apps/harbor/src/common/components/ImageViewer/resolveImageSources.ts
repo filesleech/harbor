@@ -10,8 +10,11 @@ export const VIEWER_TARGET = 2048;
 
 type BlobDigest = NonNullable<NonNullable<v2.Image['blob']>['digest']>;
 
-/** A resolved source: candidate URLs (for fallback) plus aspect ratio. */
-export type ResolvedImageSource = { uris: string[]; aspectRatio?: number };
+export type ResolvedImageSource = {
+  uris: string[];
+  aspectRatio?: number;
+  mimeType?: string;
+};
 
 /**
  * Resolve the image source from an array of mixed inputs. `target` picks
@@ -27,14 +30,18 @@ export function resolveImageSources(
       if ('uri' in image) {
         return { uris: [image.uri], aspectRatio: image.aspectRatio };
       }
+
       const variant = pickImageVariant(image, target);
       const digest = variant?.blob?.digest;
       if (!digest) return null;
+
       const uris = blobUrls(digest);
       if (uris.length === 0) return null;
+
       const w = variant.width || 1;
       const h = variant.height || 1;
-      return { uris, aspectRatio: w / h };
+
+      return { uris, aspectRatio: w / h, mimeType: variant.blob?.mimeType };
     })
     .filter((s): s is ResolvedImageSource => s != null);
 }
