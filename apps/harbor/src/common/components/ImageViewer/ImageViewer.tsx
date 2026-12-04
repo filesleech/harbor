@@ -148,7 +148,7 @@ export function ImageViewer({
   return (
     <GestureHandlerRootView style={Atoms.flex_1}>
       <ImageViewerBackdrop scale={scale} dismissY={dismissY} />
-      <GestureDetector gesture={gesture}>
+      <GestureDetector gesture={gesture} enableContextMenu>
         <View
           style={[Atoms.flex_1, Atoms.overflow_hidden]}
           onLayout={(e) => {
