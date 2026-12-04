@@ -11,6 +11,7 @@ import Icon from '@/src/common/components/Icon';
 import { NavDots } from '@/src/common/components/ImageViewer/components/NavDots';
 import { usePolycentric } from '@/src/common/lib/polycentric-hooks/context';
 import { createThemedStyles } from '@/src/common/theme/createThemedStyles';
+import { ThemeOverride } from '@/src/common/theme/provider';
 import { Atoms, Spacing } from '@/src/common/theme/tokens';
 import { hasPointerHover, isWeb } from '@/src/common/util/platform';
 import { ImagePane } from './components/ImagePane';
@@ -167,80 +168,86 @@ export function ImageViewer({
   // fills the screen while the rest of the app stays portrait. The route
   // provides the (transparent-modal) presentation; here we just fill it.
   return (
-    <GestureHandlerRootView style={Atoms.flex_1}>
-      <ImageViewerBackdrop scale={scale} dismissY={dismissY} />
-      <GestureDetector gesture={gesture} enableContextMenu>
-        <View
-          style={[Atoms.flex_1, Atoms.overflow_hidden]}
-          onLayout={(e) => {
-            containerSize.value = {
-              w: e.nativeEvent.layout.width,
-              h: e.nativeEvent.layout.height,
-            };
-          }}
+    <ThemeOverride scheme="dark">
+      <GestureHandlerRootView style={Atoms.flex_1}>
+        <ImageViewerBackdrop scale={scale} dismissY={dismissY} />
+        <GestureDetector gesture={gesture} enableContextMenu>
+          <View
+            style={[Atoms.flex_1, Atoms.overflow_hidden]}
+            onLayout={(e) => {
+              containerSize.value = {
+                w: e.nativeEvent.layout.width,
+                h: e.nativeEvent.layout.height,
+              };
+            }}
+          >
+            {sources.map((source, i) => (
+              <ImagePane
+                // biome-ignore lint/suspicious/noArrayIndexKey: panes are positional slots in the strip and never reorder
+                key={`${i}-${source.uris[0]}`}
+                source={source}
+                paneX={i * width}
+                isCurrent={i === safeIndex}
+                offsetX={offsetX}
+                scale={scale}
+                translateX={translateX}
+                translateY={translateY}
+                dismissY={dismissY}
+              />
+            ))}
+          </View>
+        </GestureDetector>
+
+        <Pressable
+          onPress={onClose}
+          accessibilityLabel="Back"
+          hitSlop={12}
+          style={[
+            styles.control,
+            Atoms.absolute,
+            { top: insets.top, left: 16 },
+          ]}
         >
-          {sources.map((source, i) => (
-            <ImagePane
-              // biome-ignore lint/suspicious/noArrayIndexKey: panes are positional slots in the strip and never reorder
-              key={`${i}-${source.uris[0]}`}
-              source={source}
-              paneX={i * width}
-              isCurrent={i === safeIndex}
-              offsetX={offsetX}
-              scale={scale}
-              translateX={translateX}
-              translateY={translateY}
-              dismissY={dismissY}
+          <Icon name="arrowBack" size={24} color="light" />
+        </Pressable>
+
+        {!isWeb &&
+          // Saving needs the MIME type for the file extension, and plain-uri
+          // sources (the identicon) have none
+          currentFullSizeSource?.mimeType && (
+            <ImageViewerMenu
+              source={currentFullSizeSource}
+              portalHost={MENU_PORTAL_HOST}
+              style={[Atoms.absolute, { top: insets.top, right: 16 }]}
+              triggerStyle={styles.control}
             />
-          ))}
-        </View>
-      </GestureDetector>
+          )}
 
-      <Pressable
-        onPress={onClose}
-        accessibilityLabel="Back"
-        hitSlop={12}
-        style={[styles.control, Atoms.absolute, { top: insets.top, left: 16 }]}
-      >
-        <Icon name="arrowBack" size={24} color="light" />
-      </Pressable>
-
-      {!isWeb &&
-        // Saving needs the MIME type for the file extension, and plain-uri
-        // sources (the identicon) have none
-        currentFullSizeSource?.mimeType && (
-          <ImageViewerMenu
-            source={currentFullSizeSource}
-            portalHost={MENU_PORTAL_HOST}
-            style={[Atoms.absolute, { top: insets.top, right: 16 }]}
-            triggerStyle={styles.control}
-          />
+        {/* No nav arrows where the primary input is touch: swiping is
+          preferable then */}
+        {hasPointerHover && (
+          <>
+            {hasPrev && <NavArrow side="left" onPress={goPrev} />}
+            {hasNext && <NavArrow side="right" onPress={goNext} />}
+          </>
         )}
 
-      {/* No nav arrows where the primary input is touch: swiping is
-          preferable then */}
-      {hasPointerHover && (
-        <>
-          {hasPrev && <NavArrow side="left" onPress={goPrev} />}
-          {hasNext && <NavArrow side="right" onPress={goNext} />}
-        </>
-      )}
+        {count > 1 && (
+          <View
+            style={[
+              Atoms.absolute,
+              Atoms.items_center,
+              { bottom: insets.bottom + Spacing.lg, left: 0, right: 0 },
+            ]}
+            pointerEvents="none"
+          >
+            <NavDots count={count} offset={offsetX} width={width} />
+          </View>
+        )}
 
-      {count > 1 && (
-        <View
-          style={[
-            Atoms.absolute,
-            Atoms.items_center,
-            { bottom: insets.bottom + Spacing.lg, left: 0, right: 0 },
-          ]}
-          pointerEvents="none"
-        >
-          <NavDots count={count} offset={offsetX} width={width} />
-        </View>
-      )}
-
-      {!isWeb && <PortalHost name={MENU_PORTAL_HOST} />}
-    </GestureHandlerRootView>
+        {!isWeb && <PortalHost name={MENU_PORTAL_HOST} />}
+      </GestureHandlerRootView>
+    </ThemeOverride>
   );
 }
 
