@@ -27,7 +27,6 @@ function DropdownMenuContent({
               theme.atoms.box.secondary.border,
               Atoms.border,
               Atoms.rounded_lg,
-              { minWidth: 225 },
               Atoms.outline_none,
               theme.atoms.box.secondary.bg,
               Atoms.overflow_hidden,
