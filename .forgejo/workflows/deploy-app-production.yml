@@ -271,3 +271,6 @@ jobs:
           export CI_COMMIT_SHORT_SHA=$(echo "$GITHUB_SHA" | cut -c1-8)
           export CI_COMMIT_TITLE=$(git log -1 --format=%s)
           node .forgejo/scripts/publish-android-update.mjs
+      # FUTO's F-Droid repo (app.futo.org/fdroid) lists the APK just published.
+      - name: Add the APK to F-Droid
+        run: node .forgejo/scripts/publish-fdroid.mjs

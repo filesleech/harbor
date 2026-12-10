@@ -107,6 +107,13 @@ Provisioned by harbor-infra (`futo-git/ci_values`, `ci_variables`).
   in `GOOGLE_APIS_SERVICE_ACCOUNT_JSON`). Firefox: `FIREFOX_JWT_ISSUER`,
   `FIREFOX_JWT_SECRET`. Edge: `EDGE_PRODUCT_ID`, `EDGE_CLIENT_ID`,
   `EDGE_API_KEY`.
+- `FDROID_DEPLOY_KEY` (Infisical `prod` `/ci/harbor`): base64 SSH private
+  key whose public half is a write deploy key on gitlab.futo.org
+  `fdroid/repo-v2`. Each production `apk-deploy` adds the APK it published to
+  `apps/Harbor/index.yml` there (`publish-fdroid.mjs`), and that repo's
+  pipeline rebuilds FUTO's F-Droid repo (`app.futo.org/fdroid`). The key
+  must be allowed to push to that repo's protected `master`. A failed F-Droid
+  push fails the job, after the APK and `latest.json` are already out.
 - `SCCACHE_R2_ENDPOINT`, `SCCACHE_R2_ACCESS_KEY_ID`,
   `SCCACHE_R2_SECRET_ACCESS_KEY`; variable `SCCACHE_R2_BUCKET`.
 - Variables `EXPO_PUBLIC_HARBOR_SEED_SERVERS`,
