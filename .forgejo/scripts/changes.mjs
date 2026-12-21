@@ -200,12 +200,18 @@ const withCi = (flags) =>
     Object.entries(flags).map(([name, on]) => [name, on || ciChanged(name)]),
   );
 
+// A release pull request: its notes and changelog, and no code to check.
+const RELEASE_FILES = ['RELEASE_NOTES.md', 'CHANGELOG.md'];
+const notesOnly =
+  changed !== null &&
+  changed.filter(Boolean).every((file) => RELEASE_FILES.includes(file));
+
 // Jobs ----------------------------------------------------------------------
 
 const flags = {
   ...withCi({
     workflows: touches('.forgejo/'),
-    scan: pr,
+    scan: pr && !notesOnly,
     rs_core_lint: rsCore,
     rust_services_lint:
       server || moderation || pushNotifications || otlp || grayjayMigrator,
@@ -239,8 +245,8 @@ const flags = {
     moderation_integration: moderationIntegration,
     scraper_integration: scraper,
     verifier_bot_tests: verifierBot,
-    // Every PR, on dev's web and server images where it builds none.
-    web_e2e: pr,
+    // Every PR with code, on dev's web and server images where it builds none.
+    web_e2e: pr && !notesOnly,
     docs,
     docs_examples: docs || jsSdk || rnSdk || rsCore,
     docs_preview: docs && pr,
