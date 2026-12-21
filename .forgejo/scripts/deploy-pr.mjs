@@ -40,6 +40,31 @@ gitAsBot(
   infra,
 );
 
+// The app's manifest with the chart tag of its base patched in, unchanged.
+function withTagPatch(file, manifest, source) {
+  if (/^ {2}patches:/m.test(manifest)) {
+    throw new Error(`${file} patches its base, but not the chart tag`);
+  }
+  const name = source.match(/^ {2}name: (\S+)$/m)[1];
+  const tag = source.match(/^ +tag: (\S+)$/m)[1];
+  return `${manifest.trimEnd()}
+  patches:
+    - # The chart version production runs, set by the harbor/harbor deploy
+      # pull request (deploy/production).
+      patch: |-
+        apiVersion: source.toolkit.fluxcd.io/v1
+        kind: OCIRepository
+        metadata:
+          name: ${name}
+        spec:
+          ref:
+            tag: ${tag}
+      target:
+        kind: OCIRepository
+        name: ${name}
+`;
+}
+
 const changes = [];
 for (const app of readdirSync(path.join(infra, PROD_APPS))) {
   const file = `${PROD_APPS}/${app}/${app}.yaml`;
@@ -60,8 +85,10 @@ for (const app of readdirSync(path.join(infra, PROD_APPS))) {
   const chart = source.match(/^ +url: oci:\/\/.*\/charts\/(\S+)$/m)?.[1];
   if (!charts.includes(chart)) continue;
 
-  const pinned = manifest.match(CHART_TAG)?.[2];
-  if (!pinned) throw new Error(`${file} does not patch its chart tag`);
+  // An app that has taken its base's tag until now gets the patch.
+  if (!CHART_TAG.test(manifest))
+    manifest = withTagPatch(file, manifest, source);
+  const pinned = manifest.match(CHART_TAG)[2];
   const [staging, production] = await Promise.all([
     chartAt(chart, 'staging'),
     chartAt(chart, pinned),
