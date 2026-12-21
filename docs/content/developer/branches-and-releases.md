@@ -26,15 +26,10 @@ and the apps are released from it only when it is tagged.
 The variants and where each one is installed from are in
 [Apps and Variants](./apps-and-variants.md).
 
-`develop` never waits for a release. A release line is a branch cut from it:
-
-```sh
-git switch -c release/v2.30 origin/develop
-git push -u origin release/v2.30
-```
-
-The next line is a new branch from `develop`; the old one is left as it is.
-Nothing merges back from a release branch.
+`develop` never waits for a release. A release line is a branch cut from it
+when a [release is started](#apps-and-packages). The next line is a new
+branch from `develop`; the old one is left as it is. Nothing merges back from
+a release branch.
 
 ## Pull requests
 
@@ -83,27 +78,30 @@ reverting the merge rolls back. Nothing else changes what production runs.
 
 ## Apps and packages
 
-The staging apps are built from a release branch by running the `Deploy app`
-workflow on it by hand.
+One thing starts a release: run the `Start release` workflow and give it the
+version, such as `2.30.0`. The bot then:
 
-A release starts as a pull request, so the notes can be changed before
-anything goes out. Once production runs the release branch's services, run
-the `Prepare release` workflow on the branch and give it the version, such as
-`2.30.0`. The bot opens a pull request into the release branch that adds the
-version's section to two files:
+- cuts the `release/v2.30` branch from `develop`, which deploys it to
+  staging and opens the production deploy pull request. A patch release such
+  as `2.30.1` uses the branch that is already there.
+- opens the release pull request into that branch. It adds the version's
+  section to two files:
+  - `RELEASE_NOTES.md`, for the people using Harbor: what is new, in plain
+    language. Edit it in the pull request until it reads right. It is what
+    the stores, the app's update sheet and the release will show.
+  - `CHANGELOG.md`, for the people working on Harbor: the pull requests of
+    the release, grouped by their `Changelog:` line. The bot keeps it up to
+    date as fixes are picked into the branch.
 
-- `RELEASE_NOTES.md`, for the people using Harbor: what is new, in plain
-  language. Edit it in the pull request until it reads right. It is what the
-  stores, the app's update sheet and the release will show.
-- `CHANGELOG.md`, for the people working on Harbor: the pull requests of the
-  release, grouped by their `Changelog:` line.
+The pull request stays open while the release is tested on staging and its
+services go to production. The staging apps are built from the release
+branch by running the `Deploy app` workflow on it by hand.
 
 Merging the pull request is the release. It tags `v<version>`, and the tag
 builds the production apps and submits them to the stores, publishes the
 production APK and its update manifest, the npm packages, crates and Kotlin
 SDK, and makes the release with those notes. The bot also commits the two
-files' new sections to `develop`. A patch release is the same again on the
-same branch.
+files' new sections to `develop`.
 
 No version is committed anywhere else: between releases a build's version is
 worked out from the last tag.

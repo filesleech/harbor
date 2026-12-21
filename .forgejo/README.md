@@ -18,7 +18,7 @@ and the CI toolchain images (`images/`) all live here.
 | `pick-into-release.yml` | push to `develop`, manual run | cherry-picks a labelled pull request onto the release branch |
 | `forward-to-develop.yml` | push to a `release/v*` branch | pull requests into `develop` for fixes made on the release branch |
 | `deploy-<app, browser-extension, docs>-production.yml` | manual | production build of the app, the extension or the docs |
-| `prepare-release.yml` | manual, on a release branch | the release pull request: notes to edit, and the changelog |
+| `start-release.yml` | manual with a version; push to a `release/v*` branch | cuts the release branch and opens the release pull request: notes to edit, and the changelog; keeps that pull request up to its branch |
 | `release-tag.yml` | push to a `release/v*` branch touching `RELEASE_NOTES.md` | tags the merged release's version and commits its notes and changelog to `develop` |
 | `release.yml` | `v*` and `app-*` tags, made by `release-tag.yml` | packages, images, production apps, the release |
 
@@ -31,7 +31,9 @@ Rules:
 - A `pr.yml` job runs when its paths changed, or an action or script it uses
   changed. A change to the workflow, or to what plans it, runs every job.
   Tags build everything.
-- Web e2e runs on every PR. It uses the run's web and server images where
+- A pull request of nothing but `RELEASE_NOTES.md` and `CHANGELOG.md`, a
+  release's, has no code: no scan and no e2e either.
+- Web e2e runs on every other PR. It uses the run's web and server images where
   the PR changed their sources, and the `dev` tag of each otherwise.
 - Images are pushed as `<image>:<sha>`; every run builds the ones it needs
   and BuildKit's registry cache decides what that costs.
@@ -100,8 +102,9 @@ push's staging deploys to finish building (`wait-staging-deploys.mjs`), not
 for staging to roll out or for `e2e-staging.yml`, then runs `deploy-pr.mjs`,
 which opens or rewrites the `deploy/production` pull request in harbor-infra:
 every chart whose staging version differs, pinned to it, with the commits
-that brings grouped by their `Changelog:` line. Merging it deploys; reverting
-the merge rolls back. Whether staging is good is for whoever merges to judge:
+that brings grouped by their `Changelog:` line. An app that has followed its
+base's tag until then gets the patch that pins it. Merging it deploys;
+reverting the merge rolls back. Whether staging is good is for whoever merges to judge:
 the pull request is there before e2e has run. No app is built or released by
 any of this.
 
@@ -114,11 +117,8 @@ content-hashed, so the pods running now are unaffected.
 ## Branches
 
 `develop` takes every pull request and never waits for a release. A release
-line is a branch cut from it:
-
-```sh
-git switch -c release/v2.30 origin/develop && git push -u origin release/v2.30
-```
+line is a `release/v<major>.<minor>` branch cut from it by
+[`start-release.yml`](#releases).
 
 Changes reach a release branch from `develop`, never the other way round:
 
@@ -138,21 +138,29 @@ it is. Nothing merges back.
 
 ## Releases
 
-A release starts as a pull request, so its notes can be read and changed
-before anything goes out. Once production runs the release branch's services,
-run `prepare-release.yml` on the branch with the version:
+One thing starts a release: run `start-release.yml`, from any branch, with
+the version, such as `2.30.0`. `start-release.mjs` then:
 
-- `prepare-release.mjs` opens the `release-notes/v<version>` pull request into
-  the release branch. It adds the version's section to two files:
-  `RELEASE_NOTES.md`, for the people using Harbor (`release-notes.mjs`), and
-  `CHANGELOG.md`, for the people working on it: the pull requests since the
-  previous release, grouped by their `Changelog:` line.
-- Edit the notes on that branch. Running the workflow again leaves an open
-  pull request alone; close it and delete its branch to start over.
-- Merging it makes `release-tag.yml` tag `v<version>` at the merge commit
-  (`release-tag.mjs`: the version on top of `RELEASE_NOTES.md`, when it has no
-  tag), then commit the version's section of both files straight to
-  `develop`, which the release branch never merges into.
+- cuts `release/v2.30` from `develop`, unless the line has its branch (a patch
+  release). The new branch's push deploys every service and web to staging,
+  runs e2e there and opens the production deploy pull request.
+- opens the `release-notes/v<version>` pull request into the release branch.
+  It adds the version's section to two files: `RELEASE_NOTES.md`, for the
+  people using Harbor (`release-notes.mjs`), and `CHANGELOG.md`, for the
+  people working on it: the pull requests since the previous release, grouped
+  by their `Changelog:` line.
+
+The pull request stays open while the release is tested. Edit the notes on
+its branch; they are only written once. Each push to the release branch, a
+pick included, runs the script again to merge the branch into the pull
+request and rewrite its changelog. `pr.yml` builds and tests nothing for it:
+a pull request of only those two files has no code.
+
+Once production runs the release branch's services, merge it. That makes
+`release-tag.yml` tag `v<version>` at the merge commit (`release-tag.mjs`: the
+version on top of `RELEASE_NOTES.md`, when it has no tag), then commit the
+version's section of both files straight to `develop`, which the release
+branch never merges into.
 
 The tag starts `release.yml`: it builds the production apps and submits them
 to the stores, publishes the APK with its update manifest, the npm packages,
