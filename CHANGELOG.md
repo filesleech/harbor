@@ -32,6 +32,7 @@ release, newest first. What changed for the people using it is in
 
 ### Other
 
+- Fixes
 - Update release and deploy flows
 - Update release structure (#2896)
 - Pin gifdecoder to 5.0.9 for Kotlin compatibility (#2894)
