@@ -4,6 +4,28 @@ What changed for the people using Harbor, newest first. A release adds its
 section (`.forgejo/scripts/prepare-release.mjs`). The pull requests behind each
 release are in [CHANGELOG.md](CHANGELOG.md).
 
+## 2.30.0 (2026-12-21)
+
+### ✨ New
+
+- You can now take and share screenshots of posts.
+- There's a new view for seeing the quotes and reposts of a post.
+
+### ⚡ Improvements
+
+- Image actions are now available in the feed, with new long-tap animations.
+- Profile and banner layouts have been fine-tuned.
+- Verifications are faster and sync less often.
+- Profiles load more quickly.
+
+### 🐛 Fixes
+
+- Fixed an issue where post counters were missing at first or didn't update right away.
+- Fixed an iOS 26 issue where expanded tab rows showed an unwanted blurred edge.
+- Fixed an issue on Android 15 and newer where names were cut off.
+- Fixed an issue in Firefox where the page zoomed after posting with Ctrl+Enter.
+- The landing page logo now has a dark halo behind it and grows from its center when you hover over it.
+
 ## 2.29.0 (2026-12-18)
 
 ### ✨ New

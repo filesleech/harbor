@@ -5,6 +5,103 @@ release, newest first. What changed for the people using it is in
 [RELEASE_NOTES.md](RELEASE_NOTES.md). A release pull request adds its section
 (`.forgejo/scripts/prepare-release.mjs`).
 
+## 2.30.0 (2026-12-21)
+
+### Features
+
+- Post screenshots [#2513] (#2840)
+- Post quotes and reposts view [#2597] (#2890)
+
+### Improvements
+
+- Invalidate verification queries before syncing where possible (#2846)
+- Add local fast paths for most verifications queries to rs-core (#2836)
+- Reduce syncing in verifications app code (#2759)
+- Derive get_profile responses from rs-core stores (#2758)
+- Clone events (#2757)
+- Image actions in the feed too + long tap animations (#2734)
+- Fine-tuning the profile/banner layout (#2856)
+
+### Fixes
+
+- Fix missing initial counters and optimistic counter updates on posts [#2892] (#2895)
+- Render expanded tab rows without a scroll view to avoid the ios 26 edge blur [#2214] (#2857)
+- Add dark halo behind landing page logo and scale it from its center rather than leftwards on hover (#2860)
+- Bump RN to fix alias cutting off on android 15+ [#2822] (#2823)
+- Prevent Firefox zoom after posting with Ctrl+Enter (#2845)
+
+### Other
+
+- Update release and deploy flows
+- Update release structure (#2896)
+- Pin gifdecoder to 5.0.9 for Kotlin compatibility (#2894)
+- bump tonic (#2891)
+- upgrade-uniffi-0.31.2 (#2889)
+- Cancel in progress app builds
+- Group tonic crates for renovate
+- Fix CI issues
+- Differentiate dev vs local for web and apps (#2870)
+- Docs to push on develop and master
+- Update FAQ about monetization
+- Improve bundle ingestion in rs-core (#2829)
+- Update the faq about how harbor makes money
+- Fix flakiness in e2e tests (#2858)
+- Add a develop environment. Move staging/prod to master.
+
+<details>
+<summary>Dependencies (48)</summary>
+
+- Update dependency webpack-cli to v7.3.3 (#2776)
+- Update moby/buildkit Docker tag to v0.35.2 (#2777)
+- Update victoriametrics/victoria-logs Docker tag to v1.56.0 (#2797)
+- Update dependency helm to v4.3.3 (#2765)
+- Update dependency com.github.bumptech.glide:gifdecoder to v5 (#2799)
+- Update rustfs/rc:latest Docker digest to 2efea3a (#2887)
+- Update rustfs/rustfs:latest Docker digest to 2b7ab5b (#2861)
+- Update dependency @types/react to v19.3.4 (#2848)
+- Update dependency mediabunny to v1.66.8 (#2768)
+- Update dependency @noble/curves to v2.5.1 (#2888)
+- Update dependency tough-cookie to v6.1.1 (#2773)
+- Update babel monorepo to v7.29.20 (#2762)
+- Update dependency node-html-parser to v9.0.22 (#2769)
+- Update dependency js-base64 to v3.9.10 (#2766)
+- Update docker:29-cli Docker digest to 58be154 (#2760)
+- Update Rust crate chrono to v0.4.46 (#2780)
+- Update Rust crate tonic-web to v0.14.11 (#2868)
+- Update dependency html-get to v2.31.2 (#2881)
+- Update radix-ui-primitives monorepo (#2883)
+- Update dependency playwright to v1.66.1 (#2885)
+- Update pnpm to v12.30.1 (#2882)
+- Update dependency puppeteer to v26.3.0 (#2884)
+- Update dependency webpack to v5.114.0 (#2886)
+- Update dependency @opentelemetry/exporter-trace-otlp-http to v0.303.0 (#2871)
+- Update dependency @tanstack/react-virtual to v3.15.3 (#2879)
+- Update dependency puppeteer to v26.2.0 (#2863)
+- Update dependency @fontsource/open-sans to v5.3.1 (#2763)
+- Update dependency storybook to v11.0.7 (#2772)
+- Update debian:trixie-slim Docker digest to 353279d (#2869)
+- Update dependency qs to v6.17.2 (#2771)
+- Update dependency react-dropzone to v20.2.3 (#2849)
+- Update dependency kubectl to v1.38.0 (#2873)
+- Update aws-sdk-rust monorepo to v1.15.0 (#2852)
+- Update dependency @tanstack/react-virtual to v3.15.2 (#2764)
+- Update radix-ui-primitives monorepo (#2779)
+- Update dependency html-get to v2.31.0 (#2786)
+- Update dependency bson to v7.4.0 (#2872)
+- Update opentelemetry-js monorepo to v3.2.0 (#2874)
+- Update dependency @mermaid-js/layout-elk to v13 (#2875)
+- Update dependency browserless to v17 (#2876)
+- Update Node.js to v26.15.1 (#2877)
+- Update pnpm to v12.30.0 (#2878)
+- Update dependency turbo to v2.11.17 (#2862)
+- Update metascraper to v6 (#2855)
+- Update dependency tsx to v4.23.16 (#2850)
+- Update dependency turbo to v2.11.14 (#2774)
+- Update dependency vite to v8.4.4 (#2775)
+- Update dependency browserless to v16 (#2854)
+
+</details>
+
 ## 2.29.0 (2026-12-18)
 
 ### Features
