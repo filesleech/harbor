@@ -18,8 +18,8 @@ and the CI toolchain images (`images/`) all live here.
 | `pick-into-release.yml` | push to `develop`, manual run | cherry-picks a labelled pull request onto the release branch |
 | `deploy-<app, browser-extension, docs>-production.yml` | manual | production build of the app, the extension or the docs |
 | `start-release.yml` | manual: a bump (minor, patch, major) or a version | pushes the `release/v<version>` branch |
-| `release-branch.yml` | push to a `release/v*` branch | commits the release's notes and changelog to the branch and opens the release pull request into `develop`; keeps both up to the branch |
-| `release-tag.yml` | push to `develop` touching `RELEASE_NOTES.md` | the release pull request merged: tags its version on the release branch |
+| `release-branch.yml` | push to a `release/v*` branch | opens the release pull request into `develop` and keeps its notes and changelog up to the branch |
+| `release-tag.yml` | push to `develop` | when the push is a release pull request's merge: commits its notes and changelog and tags the version |
 | `release.yml` | `v*` and `app-*` tags, made by `release-tag.yml` | packages, images, production apps, the release |
 
 The release and deploy pull request scripts are in `scripts/release` and
@@ -150,41 +150,42 @@ such a branch by hand does the same:
 git switch -c release/v2.30.0 origin/develop && git push -u origin release/v2.30.0
 ```
 
-That push deploys every service and web to staging, runs e2e there and opens
-the production deploy pull request. `release-branch.mjs` also:
+That push deploys everything to staging, runs e2e there and opens the
+production deploy pull request. `release-branch.mjs` also opens the release
+pull request, the release branch into `develop`. It is the only pull request
+of a release, and its description holds:
 
-- commits the version's section to two files on the branch:
-  `RELEASE_NOTES.md`, for the people using Harbor (`release-notes.mjs`), and
-  `CHANGELOG.md`, for the people working on it: the pull requests since the
+- the notes, for the people using Harbor (`release-notes.mjs`);
+- the changelog, for the people working on it: the pull requests since the
   previous release, grouped by their `Changelog:` line.
-- opens the release pull request, the release branch into `develop`. It is
-  the only pull request of a release.
 
-Every push to the branch, a pick included, runs the script again:
+The bot commits nothing to the branch, so the pull request shows the checks
+of the last real commit: its staging deploys. Every push to the branch, a
+pick included, runs the script again:
 
 - The changelog is rewritten from the branch's commits.
-- The notes are written again when the branch has gained a change, for as
-  long as the bot was the last to touch `RELEASE_NOTES.md`. Edit them on the
-  branch and they are yours: they are not rewritten after that, and each
-  change the branch gains later is listed in a comment on the pull request,
-  for you to add what users should know of it. Delete the version's section
-  to have them written afresh.
+- The notes are written again when the branch has gained a change, until
+  someone edits them in the description. From then on they are left alone,
+  and each change the branch gains later is listed in a comment on the pull
+  request, for you to add what users should know of it.
 
-A push of only those two files deploys and tests nothing. The staging apps
-built on the branch carry its version (`tools/expo/resolve-version.js`).
+The staging apps built on the branch carry its version
+(`tools/expo/resolve-version.js`).
 
 Once production runs the release branch's services, merge the release pull
-request. `release-tag.yml` sees a version on top of `develop`'s
-`RELEASE_NOTES.md` that has no tag and tags it (`release-tag.mjs`), on the
-head of the merged branch and not on `develop`'s merge commit: the tag is
-what was built and tested.
+request. `release-tag.yml` runs on every push to `develop` and acts when the
+push is that merge (`release-tag.mjs`). It commits the notes and the
+changelog from the description to `RELEASE_NOTES.md` and `CHANGELOG.md` on
+top of the release branch's head and tags that commit, not `develop`'s merge
+commit: the tag is what was built and tested. It then commits the same two
+sections to `develop`.
 
 The tag starts `release.yml`: it builds the production apps and submits them
 to the stores, publishes the APK with its update manifest, the npm packages,
 crates and Kotlin SDK, tags the images and makes the Forgejo release. The
 notes it uses everywhere (the release, the Zulip announcement, the APK's
-`latest.json`) are the version's section of `RELEASE_NOTES.md` on the branch;
-the release's description also lists the section of `CHANGELOG.md`. A `v*`
+`latest.json`) are the version's section of `RELEASE_NOTES.md` in the tagged
+commit; the release's description also lists the section of `CHANGELOG.md`. A `v*`
 tag pushed by hand, with no section, has both written at that moment instead.
 
 A patch release is a branch of its own, cut from the release it fixes:
@@ -194,15 +195,15 @@ A release does not deploy services, and a deploy does not release.
 
 ## The bot
 
-The deploy and release pull requests, the picks, the notes commits and the
-release tag are made as `harbor-bot`, the account Renovate runs as, with its
+The deploy and release pull requests, the picks, the release tag and the
+notes commits at a release are made as `harbor-bot`, the account Renovate runs as, with its
 `HARBOR_CI_TOKEN`: harbor-infra mints it (`futo-git/secrets`) and publishes
 it to Infisical `staging` and `prod` `/ci/harbor`, which only `develop`, the
 release branches and the release tags read. A job's own token would not do:
 it cannot reach harbor-infra, and nothing it pushes or tags starts a
 workflow. `harbor-bot` is an org Owner, so its token could push anywhere; the
-scripts push only `deploy/production` in harbor-infra and the release
-branches here.
+scripts push only `deploy/production` in harbor-infra and, here, a new
+release branch, a pick, a release's tag and its two files to `develop`.
 
 ## Runners
 

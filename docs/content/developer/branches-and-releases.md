@@ -85,28 +85,32 @@ give the exact version instead. Pushing such a branch from `develop` by hand
 does the same.
 
 The new branch deploys to staging and opens the production deploy pull
-request. The bot also:
+request. The bot also opens the release pull request: the release branch
+into `develop`. It is the only pull request of the release, and its
+description holds:
 
-- commits the version's section to two files on the branch:
-  - `RELEASE_NOTES.md`, for the people using Harbor: what is new, in plain
-    language. It is what the stores, the app's update sheet and the release
-    will show.
-  - `CHANGELOG.md`, for the people working on Harbor: the pull requests of
-    the release, grouped by their `Changelog:` line.
-- opens the release pull request: the release branch into `develop`. It is
-  the only pull request of the release.
+- the release notes, for the people using Harbor: what is new, in plain
+  language. They are what the stores, the app's update sheet and the release
+  will show.
+- the changelog, for the people working on Harbor: the pull requests of the
+  release, grouped by their `Changelog:` line.
 
-Both files follow the branch. As fixes are picked into it, the bot rewrites
-the changelog, and the notes too, until someone edits the notes. From your
-first edit of `RELEASE_NOTES.md` on the branch the notes are yours: the bot
-leaves them alone and comments on the pull request with each change that
-arrives afterwards, so you can add what users should know of it.
+Both follow the branch. As fixes are picked into it, the bot rewrites the
+changelog, and the notes too, until someone edits the notes. Edit them in
+the pull request's description, between the `notes` markers. From your first
+edit they are yours: the bot leaves them alone and comments on the pull
+request with each change that arrives afterwards, so you can add what users
+should know of it.
+
+The bot commits nothing to the release branch, so the pull request's checks
+are those of your last push: its staging deploys.
 
 The pull request stays open while the release is tested on staging and its
 services go to production. The staging apps built from the branch carry its
 version.
 
-Merging the pull request is the release. The bot tags `v<version>` on the
+Merging the pull request is the release. The bot commits the notes and the
+changelog to `RELEASE_NOTES.md` and `CHANGELOG.md`, tags `v<version>` on the
 release branch, and the tag builds the production apps and submits them to
 the stores, publishes the production APK and its update manifest, the npm
 packages, crates and Kotlin SDK, and makes the release with those notes. The
