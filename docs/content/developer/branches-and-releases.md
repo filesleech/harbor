@@ -18,18 +18,17 @@ and the apps are released from it only when it is tagged.
 
 ## Branches
 
-| Branch                     | What it is                         | Runs as   |
-| -------------------------- | ---------------------------------- | --------- |
-| `develop`                  | Where every pull request merges    | `dev`     |
-| `release/v<major>.<minor>` | A release line, cut from `develop` | `staging` |
+| Branch               | What it is                      | Runs as   |
+| -------------------- | ------------------------------- | --------- |
+| `develop`            | Where every pull request merges | `dev`     |
+| `release/v<version>` | A release, cut from `develop`   | `staging` |
 
 The variants and where each one is installed from are in
 [Apps and Variants](./apps-and-variants.md).
 
-`develop` never waits for a release. A release line is a branch cut from it
-when a [release is started](#apps-and-packages). The next line is a new
-branch from `develop`; the old one is left as it is. Nothing merges back from
-a release branch.
+`develop` never waits for a release. A release is a branch cut from it and
+named for its version, such as `release/v2.30.0`. It comes back to `develop`
+once, when its release pull request merges.
 
 ## Pull requests
 
@@ -61,8 +60,8 @@ A fix goes into `develop` first, like any other change. Put the
 newest release branch and comments on the pull request with the outcome.
 
 If the pick does not apply, or the fix cannot go through `develop` first,
-open the pull request against the release branch instead. The bot then opens
-a pull request that brings it to `develop`, so the next release has it too.
+open the pull request against the release branch instead. It reaches
+`develop` with the release.
 
 ## Services and web
 
@@ -78,30 +77,44 @@ reverting the merge rolls back. Nothing else changes what production runs.
 
 ## Apps and packages
 
-One thing starts a release: run the `Start release` workflow and give it the
-version, such as `2.30.0`. The bot then:
+A release is a branch named for its version, such as `release/v2.30.0`. To
+make one, run the `Start release` workflow and choose what to raise of the
+last release's version: `minor` (the default), `patch` or `major`. You can
+give the exact version instead. Pushing such a branch from `develop` by hand
+does the same.
 
-- cuts the `release/v2.30` branch from `develop`, which deploys it to
-  staging and opens the production deploy pull request. A patch release such
-  as `2.30.1` uses the branch that is already there.
-- opens the release pull request into that branch. It adds the version's
-  section to two files:
+The new branch deploys to staging and opens the production deploy pull
+request. The bot also:
+
+- commits the version's section to two files on the branch:
   - `RELEASE_NOTES.md`, for the people using Harbor: what is new, in plain
-    language. Edit it in the pull request until it reads right. It is what
-    the stores, the app's update sheet and the release will show.
+    language. It is what the stores, the app's update sheet and the release
+    will show.
   - `CHANGELOG.md`, for the people working on Harbor: the pull requests of
-    the release, grouped by their `Changelog:` line. The bot keeps it up to
-    date as fixes are picked into the branch.
+    the release, grouped by their `Changelog:` line.
+- opens the release pull request: the release branch into `develop`. It is
+  the only pull request of the release.
+
+Both files follow the branch. As fixes are picked into it, the bot rewrites
+the changelog, and the notes too, until someone edits the notes. From your
+first edit of `RELEASE_NOTES.md` on the branch the notes are yours: the bot
+leaves them alone and comments on the pull request with each change that
+arrives afterwards, so you can add what users should know of it.
 
 The pull request stays open while the release is tested on staging and its
 services go to production. The staging apps are built from the release
-branch by running the `Deploy app` workflow on it by hand.
+branch by running the `Deploy app` workflow on it by hand; they carry the
+branch's version.
 
-Merging the pull request is the release. It tags `v<version>`, and the tag
-builds the production apps and submits them to the stores, publishes the
-production APK and its update manifest, the npm packages, crates and Kotlin
-SDK, and makes the release with those notes. The bot also commits the two
-files' new sections to `develop`.
+Merging the pull request is the release. The bot tags `v<version>` on the
+release branch, and the tag builds the production apps and submits them to
+the stores, publishes the production APK and its update manifest, the npm
+packages, crates and Kotlin SDK, and makes the release with those notes. The
+merge is also what brings the branch's fixes, the notes and the changelog
+back to `develop`.
+
+A patch release is a branch of its own, cut from the release it fixes: run
+`Start release` with `patch`.
 
 No version is committed anywhere else: between releases a build's version is
 worked out from the last tag.

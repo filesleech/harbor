@@ -1,21 +1,24 @@
-name: Forward to develop
+name: Release branch
 
-# A release branch: a fix made on the branch itself, not picked from develop,
-# gets a pull request that brings it to develop.
+# A release/v<version> branch is the release of that version. Pushing one
+# starts it: this commits its notes and changelog to the branch and opens the
+# release pull request, the branch into develop. Merging that is the release
+# (release-tag.yml). Every later push rewrites the changelog.
 
 on:
+  workflow_dispatch:
   push:
     branches: [ "release/v*" ]
 
 enable-openid-connect: true
 
 concurrency:
-  group: forward-to-develop-${{ github.ref_name }}
+  group: release-branch-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  forward:
-    name: Open pull requests into develop
+  release:
+    name: Write the notes and open the release pull request
     runs-on: ${{ vars.CI_RUNNER || 'docker' }}
     container: ${{ vars.CI_NODE_IMAGE || 'node:26-bookworm' }}
     steps:
@@ -28,7 +31,8 @@ jobs:
         with:
           identity: ${{ vars.INFISICAL_HARBOR_CI_PLAN_PROD_ID }}
           environment: prod
-      - name: Forward
+      - name: Release pull request
         env:
           BOT_TOKEN: ${{ env.HARBOR_CI_TOKEN }}
-        run: node .forgejo/scripts/forward-to-develop.mjs
+          OPEN_ROUTER_API_TOKEN: ${{ env.OPEN_ROUTER_API_TOKEN }}
+        run: node .forgejo/scripts/release/release-branch.mjs
