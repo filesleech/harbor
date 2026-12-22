@@ -36,8 +36,8 @@ Rules:
 - A `pr.yml` job runs when its paths changed, or an action or script it uses
   changed. A change to the workflow, or to what plans it, runs every job.
   Tags build everything.
-- A pull request of nothing but `RELEASE_NOTES.md` and `CHANGELOG.md`, a
-  release's, has no code: no scan and no e2e either.
+- A release pull request (a `release/v*` branch into `develop`) runs no job:
+  the branch was built, deployed and tested on staging.
 - Web e2e runs on every other PR. It uses the run's web and server images where
   the PR changed their sources, and the `dev` tag of each otherwise.
 - Images are pushed as `<image>:<sha>`; every run builds the ones it needs
