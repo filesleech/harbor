@@ -4,6 +4,27 @@ What changed for the people using Harbor, newest first. A release's section
 is written on its release branch and can be edited there. The pull requests
 behind each release are in [CHANGELOG.md](CHANGELOG.md).
 
+## 2.30.0 (2026-12-22)
+
+### ✨ New
+
+- You can now attach screenshots to your posts.
+- There's a new view for seeing the quotes and reposts of a post.
+
+### ⚡ Improvements
+
+- Image actions are now available in the feed too, with new long-tap animations.
+- Verifications now load faster and sync less often.
+- Profiles load faster and more reliably.
+- Fine-tuned the profile and banner layout.
+- Updated the FAQ entries about how Harbor makes money.
+
+### 🐛 Fixes
+
+- Fixed an issue where long names were cut off on Android 15 and newer.
+- Fixed an issue in Firefox where the page zoomed after posting with Ctrl+Enter.
+- Fixed the landing page logo so it has a dark halo and grows from its center when you hover over it.
+
 ## 2.29.0 (2026-12-18)
 
 ### ✨ New
