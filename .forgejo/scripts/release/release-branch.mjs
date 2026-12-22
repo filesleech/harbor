@@ -79,7 +79,25 @@ function description() {
 Merging this releases \`v${version}\`: it tags \`${branch}\`, which builds the production apps, submits them to the stores and publishes the packages, and brings the branch back to \`${DEVELOP}\`.
 
 To change the notes, edit the \`${version}\` section of \`${NOTES}\` on \`${branch}\`. Once edited they are no longer rewritten.
+
+Staging is built from ${stagingCommitLink()}: its deploys are that commit's checks, not this pull request's.
 `;
+}
+
+// The newest commit with something to build. The notes commits on top of it
+// start no deploy.
+function stagingCommitLink() {
+  const commit = git(
+    'log',
+    '-1',
+    '--format=%H',
+    '--',
+    '.',
+    `:!${NOTES}`,
+    `:!${CHANGELOG}`,
+  ).trim();
+
+  return `[\`${commit.slice(0, 8)}\`](${process.env.GITHUB_SERVER_URL}/${repo}/commit/${commit})`;
 }
 
 // Says which changes the edited notes don't cover, once for each list.

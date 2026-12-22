@@ -12,7 +12,7 @@ and the CI toolchain images (`images/`) all live here.
 | `pr-app.yml` | `PR / Build App` label on a PR, or `PR / Build App / Android APK`, `PR / Build App / Android AAB`, `PR / Build App / iOS` for one target | staging EAS builds |
 | `pr-docs-cleanup.yml` | PR closed | remove the docs preview |
 | `deploy-<service>.yml` | push to `develop` or a `release/v*` branch touching the service, manual run | dev deploy from `develop`, staging deploy from a release branch |
-| `deploy-app.yml`, `deploy-browser-extension.yml` | push to `develop`, manual run on a release branch | the dev builds, the staging builds |
+| `deploy-app.yml`, `deploy-browser-extension.yml` | push to `develop` or a `release/v*` branch touching the app, manual run | the dev builds from `develop`, the staging builds from a release branch |
 | `e2e-staging.yml` | push to a `release/v*` branch, manual run | the web suite against staging |
 | `deploy-pr.yml` | push to a `release/v*` branch, manual run | the production deploy pull request in harbor-infra |
 | `pick-into-release.yml` | push to `develop`, manual run | cherry-picks a labelled pull request onto the release branch |
@@ -72,11 +72,12 @@ the component's chart as
 image and chart channel tags (`dev` or `staging`). helm-controller watches the
 chart tag. `web` also uploads its bundle to the static bucket.
 
-The apps do not build on a push to a release branch: a server fix should
-reach staging without an EAS build. `app` on a push to `develop` builds the
-dev APK only (`dev-apk` profile); run by hand on a release branch it builds
-the staging apps on EAS and submits them, and `ios_e2e` runs the iOS suite on
-the store build. `browser-extension` is triggered the same way and builds the channel's extension for Chrome, Edge, Firefox
+Each deploy runs only for a push that touches its component, so a server fix
+on a release branch reaches staging without an EAS build, and an app fix
+builds the apps without redeploying the server. `app` on `develop` builds the
+dev APK only (`dev-apk` profile); on a release branch it builds the staging
+apps on EAS and submits them, and `ios_e2e` runs the iOS suite on the store
+build. `browser-extension` builds the channel's extension for Chrome, Edge, Firefox
 and Safari with the channel's services packaged in, and keeps the store zips
 as the `browser-extension-<channel>` artifact; the mac runner wraps the Safari
 build in an unsigned macOS app (`browser-extension-safari-<channel>`). Every

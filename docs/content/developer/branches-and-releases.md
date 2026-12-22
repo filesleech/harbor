@@ -65,8 +65,9 @@ open the pull request against the release branch instead. It reaches
 
 ## Services and web
 
-A push to a release branch, a pick included, deploys the services it touched
-to staging and runs the web end-to-end suite there. No app is built.
+A push to a release branch, a pick included, deploys what it touched to
+staging: the services, web, or the staging apps. The web end-to-end suite
+then runs there.
 
 As soon as that push has built, the bot opens the `deploy/production` pull
 request in [harbor-infra](https://code.futo.org/harbor/harbor-infra), or
@@ -102,9 +103,8 @@ leaves them alone and comments on the pull request with each change that
 arrives afterwards, so you can add what users should know of it.
 
 The pull request stays open while the release is tested on staging and its
-services go to production. The staging apps are built from the release
-branch by running the `Deploy app` workflow on it by hand; they carry the
-branch's version.
+services go to production. The staging apps built from the branch carry its
+version.
 
 Merging the pull request is the release. The bot tags `v<version>` on the
 release branch, and the tag builds the production apps and submits them to
