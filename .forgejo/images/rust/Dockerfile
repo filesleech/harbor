@@ -29,7 +29,7 @@ RUN curl -fsSL -o binaryen.tar.gz "https://github.com/WebAssembly/binaryen/relea
 
 # sccache
 # renovate: datasource=github-releases depName=mozilla/sccache
-ARG SCCACHE_VERSION=0.21.0
+ARG SCCACHE_VERSION=0.22.0
 ARG SCCACHE_SHA256=178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80
 RUN curl -fsSL -o sccache.tar.gz "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERSION}/sccache-v${SCCACHE_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
     && echo "${SCCACHE_SHA256}  sccache.tar.gz" | sha256sum -c \
