@@ -1222,7 +1222,7 @@ importers:
         version: 2.3.0
       node-html-parser:
         specifier: ^9.0.0
-        version: 9.0.22
+        version: 9.0.23
       prom-client:
         specifier: 'catalog:'
         version: 15.1.3
@@ -3859,10 +3859,12 @@ packages:
   '@kikobeats/cacheable-request@7.0.7':
     resolution: {integrity: sha512-bEA02SGb+nb6DZUWBA5gTifY5S8f6ZiJcFw0LIs1D+jeYtC9EEbF9DUsqFcsQjv6ZL76WPXciLofOcIzdFFtJA==}
     engines: {node: '>=18'}
+    deprecated: 'No longer maintained. Use cacheable-request instead: https://github.com/jaredwray/cacheable'
 
   '@kikobeats/got@11.8.15':
     resolution: {integrity: sha512-djA9GmrRmd1gjtW0LqwFaH0ym2oZGiAs0tFqaqhW5PUvInjMJrYV3HnoozwfYZ/Z6wSdk/ye85VowLekVX0+xQ==}
     engines: {node: '>=10.19.0'}
+    deprecated: 'No longer maintained. Use got instead: https://github.com/sindresorhus/got'
 
   '@kikobeats/time-span@1.0.13':
     resolution: {integrity: sha512-CfBK4/EZ73uN/6b5/wOfvWju1Ev/6H+uXqS2Vqd7/dEQTyOsvv4BdOHDqESp4Efa9YyrPPvN3IHU+C4z9FAo3Q==}
@@ -11049,8 +11051,8 @@ packages:
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     hasBin: true
 
-  node-html-parser@9.0.22:
-    resolution: {integrity: sha512-R7HD3fEyVwkK7bTGYVEZSJF6XhTOvshPDSenuDVv7wDqXlnGxddVsyT3KkWFneKuTX0n2jnru3Hq01xEDbEPXA==}
+  node-html-parser@9.0.23:
+    resolution: {integrity: sha512-5t+g1EGzbto02ToRw0L7F1dqHunnGrhO5hoYFf8lJpPbvUApD2YhWCsX2VzEWz5GikEgFBQ0PvpLBcTnfC8F/g==}
 
   node-int64@0.4.0:
     resolution: {integrity: sha512-O5lz91xSOeoXP6DulyHfllpq+Eg00MWitZIbtPfoSEvqIHdl5gfcY6hYzDWnj0qD5tz52PI08u9qUvSVeUBeHw==}
@@ -27015,7 +27017,7 @@ snapshots:
       undici: 8.14.1
       which: 7.0.0
 
-  node-html-parser@9.0.22:
+  node-html-parser@9.0.23:
     dependencies:
       css-select: 7.0.0
       entities: 8.1.0
